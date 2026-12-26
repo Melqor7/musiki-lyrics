@@ -18,7 +18,7 @@ using WF = System.Windows.Forms;
 [assembly: System.Reflection.AssemblyTitle("Musiki-Lyrics")]
 [assembly: System.Reflection.AssemblyProduct("Musiki-Lyrics")]
 [assembly: System.Reflection.AssemblyDescription("Shows the lyrics of the playing song on the desktop")]
-[assembly: System.Reflection.AssemblyVersion("1.1.2.0")]
+[assembly: System.Reflection.AssemblyVersion("1.1.3.0")]
 
 namespace MusikiLyrics
 {
@@ -597,6 +597,7 @@ namespace MusikiLyrics
             kinds = Effects.Assign(units);
             spots.Clear();
             if (r.Synced && FlowNow == Flows.Corner) mains = Fold(mains); // the line numbers of the words are assigned accordingly
+            if (wordMode && r.Synced && owner == null) units = LyricsService.Together(units, ref kinds);
             return wordMode && r.Synced ? units : mains;
         }
 
@@ -1735,7 +1736,8 @@ namespace MusikiLyrics
 
         static double TextWidth(FrameworkElement box) { return box.DesiredSize.Width - box.Margin.Left - box.Margin.Right - 20; } // excluding room for the shadow
 
-        const double Big = 1.2, SideOpacity = 0.42; // size of the center word, visibility of the side ones
+        const double Big = 1.2, SideOpacity = 0.42, GuessOpacity = 0.72; // size of the center word, visibility of the side ones; brighter if their times are only estimated
+        double SideOf(int k) { return k >= 0 && k < units.Count && units[k].Guess ? GuessOpacity : SideOpacity; }
         int center; // index of the center word
 
         static TranslateTransform Place(FrameworkElement box) { return (TranslateTransform)((TransformGroup)box.RenderTransform).Children[1]; }
@@ -1832,7 +1834,12 @@ namespace MusikiLyrics
             foreach (int k in new List<int>(x.Keys)) x[k] += shift; // if one side does not fit, use the free space on the other
 
             // Side words fade with distance from the center.
-            foreach (var pair in strip) ((WordBox)pair.Value).Fade(Math.Sign(pair.Key - i), fresh.Contains(pair.Key) ? 0 : pair.Key == i ? Math.Min(ms, 140) : ms);
+            foreach (var pair in strip)
+            {
+                double at, wide = TextWidth(pair.Value);
+                double fits = x.TryGetValue(pair.Key, out at) && wide > 0 ? (half + Math.Min(spill, textSize * 0.8) - Math.Abs(at) + wide / 2) / wide : 1;
+                ((WordBox)pair.Value).Fade(Math.Sign(pair.Key - i), fresh.Contains(pair.Key) ? 0 : pair.Key == i ? Math.Min(ms, 140) : ms, units[pair.Key].Guess, fits);
+            }
 
             // How far does the strip slide in this step? Words coming in and going out slide by the same amount.
             double travel = textSize, push = 0;
@@ -1856,7 +1863,7 @@ namespace MusikiLyrics
                 }
                 double big = k == i ? Big : 1;
                 // Brightness finishes before the slide so that the word is readable at once.
-                SlideTo(box, x[k], 0, big, big, ms, k == i ? 1 : SideOpacity, k == i ? Math.Min(ms, 200) : ms);
+                SlideTo(box, x[k], 0, big, big, ms, k == i ? 1 : SideOf(k), k == i ? Math.Min(ms, 200) : ms);
             }
             Accent(i);
         }
@@ -1977,7 +1984,7 @@ namespace MusikiLyrics
                     continue;
                 }
                 int far = Math.Abs(k - i);
-                double seen = far == 0 ? 1 : far == 1 ? SideOpacity : 0.18, big = far == 0 ? Math.Min(Big, viewport.ActualWidth * 0.95 / Math.Max(1, p[3])) : 1;
+                double seen = far == 0 ? 1 : far == 1 ? SideOf(k) : 0.18, big = far == 0 ? Math.Min(Big, viewport.ActualWidth * 0.95 / Math.Max(1, p[3])) : 1;
                 if (Math.Abs(p[2] - now[2]) > 1) // keep an upright word inside the window
                 {
                     double along = Math.Abs((p[0] - now[0]) * Math.Cos(p[2] * Math.PI / 180) + (p[1] - now[1]) * Math.Sin(p[2] * Math.PI / 180));

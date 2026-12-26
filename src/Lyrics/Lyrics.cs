@@ -1,4 +1,4 @@
-﻿// Lyrics search (lrc.red first, then LRCLIB), matching, LRC parsing and the disk cache.
+﻿// Lyrics search (lrc.red first, then LRCLIB and Lastwave together), matching, LRC parsing and the disk cache.
 // Note: the compiler built into Windows supports C# 5; $"" and ?. are not used.
 using System;
 using System.Collections.Generic;
@@ -18,6 +18,7 @@ namespace MusikiLyrics
 {
     public class LyricLine
     {
+        public bool Guess;       // a single word whose time is only estimated
         public double Time;
         public double End; // the moment singing ends; 0 if unknown
         public string Text;
@@ -33,6 +34,7 @@ namespace MusikiLyrics
         public double Duration;  // the duration it was searched for
         public bool Loose;       // no recording with a matching duration was found; timing may drift
         public bool Dated;       // read from the cache a while ago; worth searching again
+        public bool Asked;       // every source that may have word times has answered
         public bool Checked;     // word times were compared with the other source
         public double Offset; // seconds; a positive value moves the lyrics earlier
         public List<LyricLine> Lines = new List<LyricLine>();
@@ -50,7 +52,7 @@ namespace MusikiLyrics
             ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
             var c = new HttpClient();
             c.Timeout = TimeSpan.FromSeconds(20);
-            c.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "Musiki-Lyrics/1.1.2 (https://github.com/Melqor7/musiki-lyrics)");
+            c.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "Musiki-Lyrics/1.1.3 (https://github.com/Melqor7/musiki-lyrics)");
             return c;
         }
 
@@ -118,20 +120,25 @@ namespace MusikiLyrics
             // With real word times no other source is needed; the others are asked only if the first one is slow or has none.
             Task<RedLyrics> first = LrcRed.FindAsync(Http, a, t, duration);
             Task<Answers> asked = null;
+            Task<KeyValuePair<bool, WaveLyrics>> wave = null;
+            string bare = dash > 0 ? t.Substring(0, dash).Trim() : t;
             int turn = Interlocked.Increment(ref latest);
-            if (await Task.WhenAny(first, Task.Delay(1500)) != first) asked = AskAll(queries, turn);
+            if (await Task.WhenAny(first, Task.Delay(1500)) != first) { asked = AskAll(queries, turn); wave = Lastwave.FindAsync(Http, a, bare, duration); }
             RedLyrics red = await first;
             if (red != null && red.HasWords)
             {
                 LyricsResult r = Build(true, red.Lrc, 0);
                 r.Duration = duration;
+                r.Asked = true;
                 if (r.Lines.Count > 0) return r;
             }
 
             string normTitle = Norm(t), haystack = Norm(a) + "|" + normTitle;
             var found = new List<Candidate>();
             if (red != null) found.Add(new Candidate { Synced = red.Lrc, Plain = "", Match = 1, Diff = red.Diff, Trusted = true });
-            Answers answers = await (asked ?? AskAll(queries, turn));
+            asked = asked ?? AskAll(queries, turn);
+            wave = wave ?? Lastwave.FindAsync(Http, a, bare, duration);
+            Answers answers = await asked;
             Exception error = answers.Error;
             foreach (string json in answers.Json)
             {
@@ -144,6 +151,15 @@ namespace MusikiLyrics
                     if (c != null) found.Add(c);
                 }
             }
+            await Task.WhenAny(wave, Task.Delay(5000));
+            bool answered = wave.IsCompleted && wave.Result.Key;
+            WaveLyrics extra = answered ? wave.Result.Value : null;
+            if (extra != null)
+            {
+                string track = Norm(CleanTitle(extra.Title)), by = Norm(Regex.Split(extra.Artist, ",|&|;| feat| ft\\.| x ", RegexOptions.IgnoreCase)[0]);
+                if (track.Length > 0 && by.Length > 0 && normTitle.Contains(track) && haystack.Contains(by))
+                    found.Add(new Candidate { Synced = extra.Lrc, ByLine = extra.ByLine, Plain = "", HasWords = extra.HasWords, Match = Math.Min(1.0, (double)track.Length / normTitle.Length), Diff = extra.Diff });
+            }
             if (found.Count == 0 && error != null) throw error; // "none" is only true if every search was answered
 
             bool loose;
@@ -153,6 +169,7 @@ namespace MusikiLyrics
                 LyricsResult r = Build(true, fused, 0);
                 r.Duration = duration;
                 r.Loose = duration <= 0 || loose;
+                r.Asked = answered;
                 return r;
             }
             Candidate best = found.Where(c => c.Plain.Length > 0).OrderByDescending(c => c.Match).ThenBy(c => c.Diff).FirstOrDefault();
@@ -577,6 +594,7 @@ namespace MusikiLyrics
             var r = new LyricsResult { Synced = synced, Raw = raw, Offset = offset };
             foreach (string line in raw.Replace("\r", "").Split('\n'))
             {
+                if (line.Contains("\u6CA1\u6709\u586B\u8BCD") || line.Contains("\u7EAF\u97F3\u4E50\uFF0C\u8BF7")) continue; // a Chinese note saying that the piece is instrumental, not lyrics
                 if (!synced)
                 {
                     r.Lines.Add(new LyricLine { Text = line.Trim() });
@@ -683,7 +701,7 @@ namespace MusikiLyrics
                 double t = l.Time;
                 for (int k = 0; k < words.Length; k++)
                 {
-                    result.Add(new LyricLine { Time = t, Text = words[k], Full = l.Text, Line = i });
+                    result.Add(new LyricLine { Time = t, Text = words[k], Full = l.Text, Line = i, Guess = true });
                     t += span * weights[k] / total;
                 }
             }
@@ -719,7 +737,7 @@ namespace MusikiLyrics
             var result = new List<LyricLine>();
             for (int i = 0; i < words.Count; i++)
             {
-                var unit = new LyricLine { Time = t[i], Text = words[i].Text, Full = words[i].Full, Line = words[i].Line };
+                var unit = new LyricLine { Time = t[i], Text = words[i].Text, Full = words[i].Full, Line = words[i].Line, Guess = words[i].Guess };
                 int first = i;
                 while (i + 1 < words.Count && i - first < 3 && t[i + 1] - unit.Time < Shortest
                     && words[i + 1].Full == unit.Full)
@@ -728,6 +746,37 @@ namespace MusikiLyrics
                 result.Add(unit);
             }
             return result;
+        }
+
+        // Estimated word times are often off by a word or two. Shown up to three at a time, such words are on screen while they are sung
+        // about twice as often. Words with real times and those with an effect stay alone. kinds: the effect of each word.
+        public static List<LyricLine> Together(List<LyricLine> words, ref string[] kinds)
+        {
+            const int Most = 3, Letters = 22;
+            var result = new List<LyricLine>();
+            var effects = new List<string>();
+            for (int i = 0; i < words.Count; )
+            {
+                int run = i; // how far words go that may be joined
+                while (run < words.Count && words[run].Guess && kinds[run].Length == 0 && words[run].Line == words[i].Line) run++;
+                int n = Math.Max(1, Math.Min(Most, run - i));
+                if (n == Most && run - i == Most + 1) n--; // two and two rather than three and one
+                while (n > 1 && Wide(words, i, n) > Letters) n--;
+                if (n == Most && ",.;:!?".IndexOf(words[i + 1].Text[words[i + 1].Text.Length - 1]) >= 0) n--;
+                LyricLine first = words[i];
+                result.Add(n == 1 ? first : new LyricLine { Time = first.Time, End = words[i + n - 1].End, Text = Joined(words.Skip(i).Take(n).Select(w => w.Text)), Full = first.Full, Line = first.Line, Guess = true });
+                effects.Add(kinds[i]);
+                i += n;
+            }
+            kinds = effects.ToArray();
+            return result;
+        }
+
+        static int Wide(List<LyricLine> words, int from, int n)
+        {
+            int sum = n - 1;
+            for (int k = from; k < from + n; k++) foreach (char c in words[k].Text) sum += Cjk(c) || c >= 0xAC00 && c <= 0xD7A3 ? 2 : 1;
+            return sum;
         }
 
         // How long a word takes to sing: 0.4 plus its syllables. Vowels tell the syllables in Latin, Cyrillic and Greek;
@@ -850,7 +899,7 @@ namespace MusikiLyrics
             return Math.Max(0.07, Math.Min(0.5, rates[(int)(rates.Count * 0.35)]));
         }
 
-        // ---- Cache: first line "version|synced|offset|duration|loose|checked", the rest is the raw lyrics ----
+        // ---- Cache: first line "version|synced|offset|duration|loose|checked|asked", the rest is the raw lyrics ----
 
         // Increase when the selection method changes; old entries are searched again.
         static string CacheVersion(string text) { return text.Any(Cjk) ? "8" : "7"; }
@@ -881,6 +930,8 @@ namespace MusikiLyrics
                 r.Checked = head.Length > 5 && head[5] == "1";
                 // Lyrics without timing, or with timing that does not quite fit: something better may have been added since.
                 r.Dated = (!r.Synced || r.Loose || !r.Lines.Any(l => l.Words != null)) && r.Offset == 0 && DateTime.UtcNow - File.GetLastWriteTimeUtc(p) > TimeSpan.FromDays(r.Synced ? 14 : 3);
+                // Saved before this source was added, or while it could not be reached.
+                if (r.Synced && r.Offset == 0 && !r.Lines.Any(l => l.Words != null) && (head.Length < 7 || head[6] != "1" && DateTime.UtcNow - File.GetLastWriteTimeUtc(p) > TimeSpan.FromDays(1))) r.Dated = true;
                 // Another recording with the same name (album / single / concert): search again.
                 return r.Synced && Math.Abs(r.Duration - duration) > 1.5 ? null : r;
             }
@@ -894,7 +945,7 @@ namespace MusikiLyrics
                 Directory.CreateDirectory(CacheDir);
                 Disk.Write(CachePath(key),
                     CacheVersion(r.Raw) + "|" + (r.Synced ? "1" : "0") + "|" + r.Offset.ToString(CultureInfo.InvariantCulture)
-                    + "|" + r.Duration.ToString(CultureInfo.InvariantCulture) + "|" + (r.Loose ? "1" : "0") + "|" + (r.Checked ? "1" : "0") + "\n" + r.Raw);
+                    + "|" + r.Duration.ToString(CultureInfo.InvariantCulture) + "|" + (r.Loose ? "1" : "0") + "|" + (r.Checked ? "1" : "0") + "|" + (r.Asked ? "1" : "0") + "\n" + r.Raw);
             }
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }

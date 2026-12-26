@@ -425,6 +425,8 @@ namespace MusikiLyrics
         // A standing icon comes with the word: appears while growing slightly.
         static double Pop(double t) { double u = C(t / 0.28); return 0.6 + 0.4 * (1 - Math.Pow(1 - u, 3)) + 0.06 * Math.Sin(u * Math.PI); }
 
+        static readonly HashSet<string> Solids = new HashSet<string> { "thor", "loki", "zeus", "ironman", "spider", "batman", "trident", "medusa", "superman", "hulk", "hero" };
+
         // s: text size. front: is this the layer in front of the text?
         public static void Render(DrawingContext dc, LiveEffect e, double s, bool front)
         {
@@ -435,6 +437,7 @@ namespace MusikiLyrics
             if (front != inFront) return;
             Hue = HueOf(e.Kind);
             double left = Soft(t / 0.16) * (1 - Soft((t - end) / 0.6));
+            if (Solids.Contains(e.Kind)) { left *= on; on = 1; } // drawn from many overlapping parts: fades as one picture, so that no seams show through
             if (left <= 0) { Hue = -1; return; }
             if (left < 1) dc.PushOpacity(left); // when the word ends the rest clears quickly, so as not to mix with the next word
             try { Sketch(dc, e, s, front, w, cx, cy, t, end, on); }

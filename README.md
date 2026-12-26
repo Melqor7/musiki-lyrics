@@ -54,7 +54,7 @@ If the lyrics are early or late, press **Ctrl+Alt+Down** the moment a line start
 
 ## Privacy
 
-- To find lyrics, the title, artist, album and duration of the song are sent to [lrc.red](https://lrc.red) and [LRCLIB](https://lrclib.net). Nothing else is sent.
+- To find lyrics, the title, artist, album and duration of the song are sent to [lrc.red](https://lrc.red), [LRCLIB](https://lrclib.net) and [Lastwave Lyrics](https://clashgram.org). Nothing else is sent.
 - To find the beat, the program listens to the audio Spotify plays. It is reduced to a few numbers on the spot and never saved or sent.
 - To match its colors, it reads the wallpaper; the eyedropper takes one picture of the screen. Neither is saved.
 - Settings and cached lyrics are in `%LOCALAPPDATA%\Musiki-Lyrics`.
@@ -81,7 +81,7 @@ same place in every other row.
 
 ## Credits
 
-Lyrics come from [lrc.red](https://lrc.red) and [LRCLIB](https://lrclib.net). Several ideas, and the beat detection, come from [digit](https://github.com/altugcetin/digit). See [THIRD-PARTY.md](THIRD-PARTY.md).
+Lyrics come from [lrc.red](https://lrc.red), [LRCLIB](https://lrclib.net) and [Lastwave Lyrics](https://clashgram.org). Several ideas, and the beat detection, come from [digit](https://github.com/altugcetin/digit). See [THIRD-PARTY.md](THIRD-PARTY.md).
 
 ## Check this out too
 

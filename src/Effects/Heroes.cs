@@ -12,9 +12,52 @@ namespace MusikiLyrics
         // How bright a strike is, p seconds after it hit.
         static double Struck(double p) { return p < 0 ? 0 : C(p / 0.04) * (0.72 + 0.28 * Math.Cos(p * 38)) * (1 - Soft((p - 0.2) / 0.4)); }
 
+        // A thick bolt that gets thinner toward its end. grow: how far it has come down, 0 to 1.
+        static void Strike(DrawingContext dc, int seed, double x0, double y0, double x1, double y1, double s, double grow, int fill, int edge, double alpha)
+        {
+            const int n = 7;
+            if (alpha < 0.02) return;
+            var at = new Point[n + 1];
+            for (int i = 0; i <= n; i++)
+            {
+                double u = i / (double)n, bend = i == 0 || i == n ? 0 : (i % 2 == 0 ? 1 : -1) * (0.13 + 0.14 * Rnd(seed, i, 1));
+                at[i] = new Point(x0 + (x1 - x0) * u + bend * s, y0 + (y1 - y0) * (u + (i == 0 || i == n ? 0 : 0.07 * (Rnd(seed, i, 2) - 0.5))));
+            }
+            int seen = Math.Max(2, (int)Math.Round(n * grow));
+            Func<int, int, double, Geometry> taper = (from, to, wide) =>
+            {
+                var g = new StreamGeometry();
+                using (var c = g.Open())
+                {
+                    c.BeginFigure(at[from], true, true);
+                    for (int i = from + 1; i < to; i++) c.LineTo(new Point(at[i].X + wide * (1 - (i - from) / (double)(to - from)), at[i].Y), true, true);
+                    c.LineTo(at[to], true, true);
+                    for (int i = to - 1; i > from; i--) c.LineTo(new Point(at[i].X - wide * (1 - (i - from) / (double)(to - from)), at[i].Y), true, true);
+                }
+                g.Freeze();
+                return g;
+            };
+            Geometry bolt = taper(0, seen, s * 0.11);
+            dc.DrawGeometry(null, Round(Mix(edge, fill, Scene.Bright ? 0.8 : 0.3), alpha * 0.35, s * 0.2), bolt);
+            for (int k = 0; k < 2; k++) // branches
+            {
+                int from = 2 + k * 2;
+                if (from >= seen) continue;
+                double side = at[from].X > at[from + 1].X ? 1 : -1;
+                Point a = at[from], b = new Point(a.X + side * s * (0.2 + 0.1 * Rnd(seed, k, 4)), a.Y + s * 0.16), z = new Point(b.X + side * s * 0.05, b.Y + s * 0.24);
+                var twig = new StreamGeometry();
+                using (var c = twig.Open()) { c.BeginFigure(a, false, false); c.LineTo(b, true, true); c.LineTo(z, true, true); }
+                twig.Freeze();
+                dc.DrawGeometry(null, Round(edge, alpha, s * 0.075), twig);
+                dc.DrawGeometry(null, Round(fill, alpha, s * 0.035), twig);
+            }
+            dc.DrawGeometry(Flat(fill, alpha), Round(edge, alpha, s * 0.04), bolt);
+        }
+
         // Thor: the hammer falls from the sky, lands on the word and calls the lightning.
         static void Hammer(DrawingContext dc, LiveEffect e, Rect w, double cx, double s, double t, double on)
         {
+            const int Ray = 0x2F62C8;
             double fall = C(t / 0.3), hit = t - 0.3, size = s * 1.12, y = w.Y + s * 0.3 - 0.29 * size - (1 - fall * fall) * s * 2.2;
             double tilt = (1 - fall) * -200 + (hit > 0 ? 5 * Math.Exp(-hit * 6) * Math.Sin(hit * 24) : 0), top = y - size * 0.98;
             Glow(dc, cx, w.Y - s * 0.3, w.Width / 2 + s * 1.1, s * 1.5, on * (0.22 + 0.3 * Struck(hit)));
@@ -29,8 +72,8 @@ namespace MusikiLyrics
                     int round = (int)(since / 1.05);
                     double lit = Struck(since - round * 1.05), side = i == 1 ? 1 : -1;
                     if (lit < 0.01) continue;
-                    if (i == 0) Lightning(dc, e.Seed + round * 5, cx + s * 0.55, top - s * 0.75, cx, top + s * 0.1, s * 0.8, C((since - round * 1.05) / 0.08), on * lit);
-                    else Lightning(dc, e.Seed + round * 7 + i, cx + side * (w.Width / 2 + s * 0.75), w.Y - s * 1.35, cx + side * (w.Width / 2 + s * 0.35), w.Bottom, s, C((since - round * 1.05) / 0.09), on * lit);
+                    if (i == 0) Strike(dc, e.Seed + round * 5, cx + s * 0.55, top - s * 1.3, cx, top + s * 0.06, s, C((since - round * 1.05) / 0.08), 0xEAF4FF, Ray, on * lit);
+                    else Strike(dc, e.Seed + round * 7 + i, cx + side * (w.Width / 2 + s * 0.8), w.Y - s * 1.35, cx + side * (w.Width / 2 + s * 0.45), w.Bottom, s * 1.15, C((since - round * 1.05) / 0.09), 0xEAF4FF, Ray, on * lit);
                 }
             }
             int steel = Mix(Hue, 0xA9B4C2, 0.8), pale = Mix(steel, 0xFFFFFF, 0.45), shade = Mix(steel, 0x26303E, 0.45), leather = 0x7A4E30;
@@ -60,7 +103,7 @@ namespace MusikiLyrics
         // Loki: a horned golden helmet with green eyes in its shadow; its illusions slip out to both sides and vanish.
         static void Trickster(DrawingContext dc, LiveEffect e, Rect w, double cx, double s, double t, double on)
         {
-            double rise = Ease(C(t / 0.4)), y = w.Y + s * (0.6 - 0.75 * rise) + Math.Sin(t * 2.1) * s * 0.03, size = s * 1.08;
+            double rise = Ease(C(t / 0.4)), y = w.Y + s * (0.6 - 0.86 * rise) + Math.Sin(t * 2.1) * s * 0.03, size = s * 1.08;
             Glow(dc, cx, y - s * 0.2, w.Width / 2 + s * 1.2, s * 1.5, on * 0.4);
             for (int k = 0; k < 2; k++)
             {
@@ -117,7 +160,7 @@ namespace MusikiLyrics
                 if (since < 0) continue;
                 int round = (int)(since / 0.95);
                 double p = since - round * 0.95, lit = Struck(p), side = i == 0 ? 1 : -1;
-                if (lit > 0.01) Lightning(dc, e.Seed + round * 7 + i * 3, cx + side * s * 0.75, w.Y - s * 0.95, cx + side * (post - s * 0.05), w.Bottom - s * 1.45, s * 0.7, C(p / 0.09), on * lit);
+                if (lit > 0.01) Strike(dc, e.Seed + round * 7 + i * 3, cx + side * (post - s * 0.15), w.Y - s * 1.5, cx + side * post, w.Bottom - s * 1.42, s * 0.9, C(p / 0.09), 0xFFE98A, 0x8A5408, on * lit);
             }
             int marble = 0xECE6DA, vein = 0xB4AB9A;
             Pen edge = Round(Mix(vein, Ink0, 0.6), on, s * 0.035);
@@ -134,7 +177,7 @@ namespace MusikiLyrics
                     dc.DrawEllipse(Flat(vein, on), null, new Point(x + curl * s * 0.24, foot - tall + s * 0.19), s * 0.03, s * 0.03);
                 }
             }
-            for (int i = 0; i < 5; i++) Puff(dc, cx + (i - 2) * s * 0.4 + Math.Sin(t * 0.9 + i) * s * 0.05, y - s * (0.12 + (i % 2) * 0.12), s * (0.95 - 0.13 * Math.Abs(i - 2)) * come, Mix(0x8D97AB, 0xFFFFFF, i % 2 == 0 ? 0.35 : 0.6), on * 0.92);
+            for (int i = 0; i < 5; i++) Puff(dc, cx + (i - 2) * s * 0.5 + Math.Sin(t * 0.9 + i) * s * 0.05, y - s * (0.1 + (i % 2) * 0.16), s * (1.2 - 0.16 * Math.Abs(i - 2)) * come, Mix(0x8D97AB, 0xFFFFFF, i % 2 == 0 ? 0.35 : 0.6), on * 0.92);
             At(dc, cx, y + s * 0.1, s * 1.35 * Pop(t - 0.08) * C(t / 0.1), Math.Sin(t * 2.4) * 4, 1, () =>
             {
                 Geometry bolt = Poly(0.06, -0.6, -0.3, 0.08, -0.05, 0.08, -0.17, 0.6, 0.32, -0.14, 0.06, -0.14, 0.27, -0.6);
@@ -144,49 +187,64 @@ namespace MusikiLyrics
             });
         }
 
-        // Iron man: armor plates snap together and the reactor between them powers up.
+        // Iron man: an armored glove rises behind the word, opens its palm and fires its repulsor.
         static void Reactor(DrawingContext dc, LiveEffect e, Rect w, double cx, double s, double t, double on)
         {
             const int Light = 0x7FE9FF, Gold = 0xF0B640;
-            double shut = Ease(C(t / 0.28)), power = Soft((t - 0.25) / 0.35), hum = power * (0.82 + 0.18 * Math.Sin(t * 17)), y = w.Y - s * 0.38;
-            Glow(dc, cx, y, s * 2.1, s * 1.7, Light, on * hum * 0.5);
-            for (int i = 0; i < 2; i++) // pulses of energy
+            double rise = Ease(C(t / 0.3)), beat = t < 0.42 ? -1 : (t - 0.42) % 1.0, fire = beat < 0 ? 0 : Math.Exp(-beat * 5), charge = beat < 0 ? Soft((t - 0.15) / 0.27) : 0.55 + 0.45 * Math.Max(fire, Soft((beat - 0.45) / 0.55));
+            double k0 = s * 1.02, y = w.Y - s * 0.52 + (1 - rise) * s * 1.6 + fire * s * 0.07, open = Soft((t - 0.12) / 0.25);
+            int red = Mix(Hue, 0xA81818, 0.35), dark = Mix(red, 0x200408, 0.5), shine = Mix(red, 0xFFFFFF, 0.3);
+            Glow(dc, cx, y, s * 2.2, s * 1.8, Light, on * (0.25 * charge + 0.35 * fire));
+            if (beat >= 0 && beat < 0.55) // the shot: rays and a ring behind the hand
             {
-                double p = (t - 0.4 - i * 0.55) / 1.1;
-                if (p <= 0) continue;
-                p %= 1;
-                dc.DrawEllipse(null, Line(Light, on * (1 - p) * 0.7, s * 0.05 * (1 - p) + 0.5), new Point(cx, y), s * (0.6 + 1.5 * p), s * (0.6 + 0.9 * p));
-            }
-            int red = Mix(Hue, 0x9C1414, 0.25), dark = Mix(red, 0x200408, 0.5);
-            foreach (int side in new[] { -1, 1 })
-                At(dc, cx + side * (1 - shut) * s * 1.3, y, s * 1.12, (1 - shut) * side * 24, side, () =>
+                double p = beat / 0.55;
+                for (int i = 0; i < 12; i++)
                 {
-                    Pen edge = Round(Ink0, on, 0.035);
-                    dc.DrawGeometry(Flat(Gold, on), edge, Poly(0.02, -0.5, 0.42, -0.72, 1.12, -0.56, 1.06, -0.1, 0.86, 0.36, 0.44, 0.62, 0.02, 0.56));
-                    dc.DrawGeometry(Flat(red, on), edge, Poly(0.02, -0.42, 0.44, -0.64, 1.02, -0.5, 0.97, -0.12, 0.8, 0.28, 0.42, 0.52, 0.02, 0.47));
-                    dc.DrawGeometry(Flat(Mix(red, 0xFFFFFF, 0.28), on), null, Poly(0.48, -0.58, 0.95, -0.465, 0.93, -0.36, 0.5, -0.47));
-                    dc.DrawLine(Round(dark, on, 0.03), new Point(0.4, 0.24), new Point(0.82, 0.1));
-                    dc.DrawLine(Round(dark, on, 0.03), new Point(0.46, -0.2), new Point(0.94, -0.16));
-                    dc.DrawEllipse(Flat(Gold, on), null, new Point(0.83, -0.31), 0.045, 0.045);
-                });
-            At(dc, cx, y, s * 1.12 * Math.Max(0.05, Pop(t - 0.12) * C(t / 0.15)), 0, 1, () =>
-            {
-                dc.DrawEllipse(Flat(0x2A3340, on), Round(Ink0, on, 0.04), new Point(0, 0), 0.42, 0.42);
-                dc.DrawEllipse(null, Round(0xAEBBC8, on, 0.05), new Point(0, 0), 0.38, 0.38);
-                dc.PushTransform(new RotateTransform(t * 28));
-                for (int k = 0; k < 10; k++)
-                {
-                    double lit = Soft((power * 12 - k) / 2); // lights up piece by piece
-                    dc.PushTransform(new RotateTransform(k * 36));
-                    dc.DrawGeometry(Flat(Mix(0x35506A, Mix(Light, 0xFFFFFF, 0.3), lit * hum), on), null, Poly(-0.07, -0.33, 0.07, -0.33, 0.045, -0.215, -0.045, -0.215));
-                    dc.Pop();
+                    double a = i * Math.PI / 6 + 0.26, r0 = s * (0.75 + 0.9 * Ease(p)), r1 = r0 + s * (i % 2 == 0 ? 0.42 : 0.24) * (1 - p);
+                    dc.DrawLine(Round(Mix(Light, 0x1E9BC4, 0.35), on * (1 - p), s * 0.055), new Point(cx + Math.Cos(a) * r0, y + Math.Sin(a) * r0 * 0.85), new Point(cx + Math.Cos(a) * r1, y + Math.Sin(a) * r1 * 0.85));
                 }
-                dc.Pop();
-                dc.DrawEllipse(null, Round(0xAEBBC8, on, 0.025), new Point(0, 0), 0.19, 0.19);
-                dc.DrawEllipse(Flat(Mix(0x35506A, Light, hum), on), null, new Point(0, 0), 0.165, 0.165);
-                dc.DrawEllipse(Flat(0xFFFFFF, on * hum), null, new Point(0, 0), 0.105, 0.105);
+                dc.DrawEllipse(null, Line(Light, on * (1 - p), s * 0.1 * (1 - p) + 0.5), new Point(cx, y), s * (0.5 + 1.3 * Ease(p)), s * (0.5 + 1.1 * Ease(p)));
+            }
+            At(dc, cx, y, k0 * (1 + 0.05 * fire), Math.Sin(t * 1.7) * 2, 1, () =>
+            {
+                Pen edge = Round(Ink0, on, 0.045);
+                dc.DrawGeometry(Flat(red, on), edge, Poly(-0.27, 0.46, 0.27, 0.46, 0.32, 0.8, -0.32, 0.8)); // sleeve
+                dc.DrawGeometry(Flat(shine, on), null, Poly(-0.2, 0.63, -0.12, 0.63, -0.14, 0.76, -0.23, 0.76));
+                double[] bases = { -0.31, -0.105, 0.105, 0.31 }, tall = { 0.44, 0.58, 0.62, 0.53 }, lean = { -17, -5, 5, 15 };
+                for (int i = 0; i < 4; i++)
+                {
+                    double length = tall[i] * (0.45 + 0.55 * open);
+                    dc.PushTransform(new TranslateTransform(bases[i], -0.27)); dc.PushTransform(new RotateTransform(lean[i] * open));
+                    Finger(dc, length, 0.185, red, Gold, shine, edge, on);
+                    dc.Pop(); dc.Pop();
+                }
+                dc.PushTransform(new TranslateTransform(0.32, 0.2)); dc.PushTransform(new RotateTransform(28 + 30 * open)); // thumb
+                Finger(dc, 0.5, 0.21, red, Gold, shine, edge, on);
+                dc.Pop(); dc.Pop();
+                dc.DrawGeometry(Flat(red, on), edge, Path(true, -0.3, -0.38, -0.12, -0.42, 0.12, -0.42, 0.3, -0.38, 0.45, -0.34, 0.46, -0.1, 0.43, 0.1, 0.4, 0.34, 0.3, 0.5, 0.2, 0.52, 0.08, 0.55, -0.08, 0.55, -0.2, 0.52, -0.34, 0.48, -0.42, 0.3, -0.43, 0.1, -0.46, -0.1, -0.45, -0.34, -0.3, -0.38)); // palm
+                dc.DrawRoundedRectangle(Flat(Gold, on), edge, new Rect(-0.31, 0.47, 0.62, 0.13), 0.05, 0.05);
+                dc.DrawGeometry(null, Round(shine, on, 0.035), Curve(-0.36, 0.05, -0.38, -0.1, -0.37, -0.24, -0.29, -0.31));
+                foreach (int side in new[] { -1, 1 }) dc.DrawLine(Round(dark, on, 0.028), new Point(side * 0.25, 0.27), new Point(side * 0.34, 0.37));
+                var o = new Point(0, 0.03);
+                dc.DrawEllipse(Flat(0x2A3340, on), Round(Ink0, on, 0.035), o, 0.27, 0.27);
+                dc.DrawEllipse(null, Round(0xAEBBC8, on, 0.045), o, 0.235, 0.235);
+                dc.DrawEllipse(Flat(Mix(0x35506A, Light, charge), on), null, o, 0.185, 0.185);
+                dc.DrawEllipse(Flat(0xFFFFFF, on * charge), null, o, 0.09 + 0.06 * Math.Max(fire, charge * charge), 0.09 + 0.06 * Math.Max(fire, charge * charge));
             });
+            if (fire > 0.03) Glow(dc, cx, y + s * 0.03, s * (0.5 + 0.7 * fire), s * (0.5 + 0.7 * fire), 0xE6FBFF, on * fire);
         }
+
+        // One armored finger pointing up from the origin: two red plates with a golden joint.
+        static void Finger(DrawingContext dc, double length, double wide, int red, int gold, int shine, Pen edge, double on)
+        {
+            double half = wide / 2, r = wide * 0.42;
+            dc.DrawRoundedRectangle(Flat(red, on), edge, new Rect(-half, -length * 0.55, wide, length * 0.55 + 0.12), 0.04, 0.04);
+            dc.DrawRoundedRectangle(Flat(red, on), edge, new Rect(-half * 0.94, -length - 0.04, wide * 0.94, length * 0.48), r, r);
+            dc.DrawRoundedRectangle(Flat(gold, on), edge, new Rect(-half * 1.04, -length * 0.62, wide * 1.04, 0.085), 0.03, 0.03);
+            dc.DrawLine(Round(shine, on, 0.03), new Point(-half * 0.45, -length * 0.93), new Point(-half * 0.45, -length * 0.76));
+        }
+
+        static readonly double[] SpiderLegs = { 0.27, -0.2, 0.34, -0.56, 0.36, -0.03, 0.56, -0.24, 0.35, 0.16, 0.54, 0.36, 0.21, 0.28, 0.24, 0.6 }; // knee and foot of each leg on one side, from the back to the front
 
         // Spider: a web is spun behind the word; a spider lets itself down on its thread and climbs back up.
         static void Web(DrawingContext dc, LiveEffect e, Rect w, double cx, double s, double t, double on)
@@ -229,9 +287,11 @@ namespace MusikiLyrics
                 foreach (int side in new[] { -1, 1 })
                     for (int k = 0; k < 4; k++)
                     {
-                        double step = Math.Sin(t * 7 + k * 1.6 + side) * 0.035, a = -0.62 + k * 0.42;
-                        Point hip = new Point(side * 0.08, 0.05 + k * 0.035), knee = new Point(side * (0.3 + 0.03 * k), a * 0.5 - 0.02 + step), foot = new Point(side * (0.42 - 0.04 * Math.Abs(k - 1.5)), a * 0.85 + 0.12 + step);
-                        Geometry leg = Path(false, hip.X, hip.Y, knee.X * 0.7, knee.Y - 0.05, knee.X, knee.Y - 0.03, foot.X, foot.Y);
+                        double step = Math.Sin(t * 7 + k * 1.6 + side) * 0.03;
+                        Point hip = new Point(side * 0.08, 0.05 + k * 0.035), knee = new Point(side * SpiderLegs[k * 4], SpiderLegs[k * 4 + 1] + step), foot = new Point(side * SpiderLegs[k * 4 + 2], SpiderLegs[k * 4 + 3] - step);
+                        var leg = new StreamGeometry();
+                        using (var c = leg.Open()) { c.BeginFigure(hip, false, false); c.LineTo(knee, true, true); c.QuadraticBezierTo(new Point(foot.X, (knee.Y + foot.Y) / 2), foot, true, true); }
+                        leg.Freeze();
                         dc.DrawGeometry(null, Round(Mix(Hue, 0xFFFFFF, 0.2), on, 0.075), leg);
                         dc.DrawGeometry(null, Round(body, on, 0.045), leg);
                     }
@@ -249,7 +309,7 @@ namespace MusikiLyrics
             double open = Ease(C(t / 0.35)), flick = t < 0.35 ? 0.6 + 0.4 * Math.Sin(t * 70) : 1, x = cx + Math.Sin(t * 0.9) * s * 0.16, y = w.Y - s * 0.62, rx = s * 1.2 * open, ry = s * 0.72 * open;
             int light = 0xFFEBA6, night = 0x12151F;
             Glow(dc, x, y, rx * 1.9 + 1, ry * 1.9 + 1, on * flick * 0.5);
-            for (int i = 0; i < 6; i++) Puff(dc, cx + (i - 2.5) * s * 0.52 + Math.Sin(t * 0.7 + i) * s * 0.06, y + s * 0.12 * (i % 2 == 0 ? 1 : -1), s * 1.0 * open, Mix(0x4A5266, Hue, 0.12), on * 0.42);
+            for (int i = 0; i < 6; i++) Puff(dc, cx + (i - 2.5) * s * 0.52 + Math.Sin(t * 0.7 + i) * s * 0.06, y + s * 0.12 * (i % 2 == 0 ? 1 : -1), s * 1.05 * open, Mix(0x5B647A, 0x7C869C, i % 2), on);
             dc.DrawGeometry(Flat(light, on * flick * 0.2), null, Path(true, cx - s * 0.16, w.Bottom, cx - s * 0.16, w.Bottom, x - rx, y, x - rx, y, x - rx * 0.4, y + ry * 0.7, x + rx * 0.4, y + ry * 0.7, x + rx, y, x + rx, y, cx + s * 0.16, w.Bottom, cx + s * 0.16, w.Bottom));
             dc.DrawEllipse(Flat(light, on * flick * 0.92), null, new Point(x, y), rx, ry);
             Bat(dc, x, y + s * 0.02, s * 1.75 * open, Math.Sin(t * 1.4) * 2, 1, night, on * flick);
@@ -276,15 +336,14 @@ namespace MusikiLyrics
             });
         }
         static readonly Geometry
-            BatWing = Path(true, 0, -0.06, 0.08, -0.04, 0.14, -0.06, 0.17, -0.18, 0.3, -0.19, 0.43, -0.14, 0.5, 0.06, 0.44, 0, 0.37, 0, 0.33, 0.07, 0.29, 0.03, 0.23, 0.04, 0.2, 0.12, 0.15, 0.09, 0.07, 0.11, 0, 0.2, 0, 0.1, 0, 0, 0, -0.06),
-            BatBody = Poly(0, -0.09, -0.035, -0.1, -0.055, -0.17, -0.07, -0.05, -0.05, 0.1, 0, 0.21, 0.05, 0.1, 0.07, -0.05, 0.055, -0.17, 0.035, -0.1);
+            BatWing = Path(true, 0, -0.05, 0.04, -0.05, 0.08, -0.06, 0.1, -0.1, 0.12, -0.16, 0.15, -0.21, 0.2, -0.25, 0.33, -0.21, 0.46, -0.1, 0.5, 0.1, 0.46, 0.03, 0.38, 0.01, 0.345, 0.1, 0.3, 0.03, 0.23, 0.04, 0.205, 0.145, 0.16, 0.07, 0.06, 0.09, 0, 0.23, 0, 0.12, 0, 0.02, 0, -0.05),
+            BatBody = Path(true, 0, -0.105, -0.015, -0.11, -0.025, -0.115, -0.045, -0.175, -0.06, -0.12, -0.07, -0.06, -0.06, 0, -0.05, 0.09, -0.02, 0.17, 0, 0.23, 0.02, 0.17, 0.05, 0.09, 0.06, 0, 0.07, -0.06, 0.06, -0.12, 0.045, -0.175, 0.025, -0.115, 0.015, -0.11, 0, -0.105);
 
         // Poseidon: his trident rises out of the sea, dripping, and the waves swell around the word.
         static void Trident(DrawingContext dc, LiveEffect e, Rect w, double cx, double s, double t, double on)
         {
             double rise = Ease(C(t / 0.5)), y = w.Y + s * (1.5 - 1.55 * rise) + Math.Sin(t * 2) * s * 0.03;
             Glow(dc, cx, w.Y - s * 0.4, w.Width / 2 + s * 1.1, s * 1.5, on * 0.4);
-            Sea(dc, w, cx, s, t, on);
             for (int i = 0; i < 10; i++) // water thrown up as it breaks the surface
             {
                 double p = (t - 0.18 - 0.12 * Rnd(e.Seed, i, 0)) / 0.9;
@@ -293,17 +352,20 @@ namespace MusikiLyrics
                 dc.DrawEllipse(Flat(Mix(Hue, 0xFFFFFF, 0.6), on * (1 - p * p)), null, new Point(cx + side * far * p * s * 1.5, w.Y + s * 0.4 - s * up * 4 * p * (1 - p) * 0.8), s * 0.045, s * 0.06);
             }
             int gold = 0xF2C14E, light = 0xFFE9A6;
-            At(dc, cx, y, s * 1.35, Math.Sin(t * 1.5) * 3, 1, () =>
+            dc.PushClip(new RectangleGeometry(new Rect(cx - s * 2, w.Y - s * 4, s * 4, w.Bottom + s * 0.3 - w.Y + s * 4)));
+            At(dc, cx, y, s * 1.35, Math.Sin(t * 1.5) * 1.5, 1, () =>
             {
                 var prongs = new[] { // shaft, crossbar with the outer prongs, middle prong
-                    Path(false, 0, 0.42, 0, 0.2, 0, 0, 0, -0.2), Path(false, -0.36, -0.72, -0.4, -0.3, -0.32, -0.16, 0, -0.16, 0.32, -0.16, 0.4, -0.3, 0.36, -0.72), Path(false, 0, -0.1, 0, -0.4, 0, -0.6, 0, -0.8) };
+                    Path(false, 0, 1.25, 0, 0.8, 0, 0.3, 0, -0.2), Path(false, -0.36, -0.72, -0.4, -0.3, -0.32, -0.16, 0, -0.16, 0.32, -0.16, 0.4, -0.3, 0.36, -0.72), Path(false, 0, -0.1, 0, -0.4, 0, -0.6, 0, -0.8) };
                 foreach (Geometry g in prongs) dc.DrawGeometry(null, Round(Ink0, on, 0.15), g);
                 for (int k = -1; k <= 1; k++) dc.DrawGeometry(Flat(gold, on), Round(Ink0, on, 0.04), Poly(k * 0.36, k == 0 ? -1.08 : -0.96, k * 0.36 + 0.12, k == 0 ? -0.8 : -0.7, k * 0.36 + 0.035, k == 0 ? -0.82 : -0.72, k * 0.36 - 0.035, k == 0 ? -0.82 : -0.72, k * 0.36 - 0.12, k == 0 ? -0.8 : -0.7));
                 foreach (Geometry g in prongs) dc.DrawGeometry(null, Round(gold, on, 0.085), g);
-                dc.DrawLine(Round(light, on, 0.022), new Point(-0.018, 0.36), new Point(-0.018, -0.78));
+                dc.DrawLine(Round(light, on, 0.022), new Point(-0.018, 1.2), new Point(-0.018, -0.78));
                 dc.DrawEllipse(Flat(Hue, on), Round(Ink0, on, 0.035), new Point(0, -0.14), 0.095, 0.095);
                 dc.DrawEllipse(Flat(0xFFFFFF, on * 0.8), null, new Point(-0.03, -0.17), 0.025, 0.025);
             });
+            dc.Pop();
+            Sea(dc, w, cx, s, t, on);
         }
 
         // Medusa: her hair, a nest of snakes, rears up behind the word; they sway, hiss and flick their tongues.
@@ -461,34 +523,37 @@ namespace MusikiLyrics
                 double p = (t * (1.5 + 0.7 * Rnd(e.Seed, i, 0)) + Rnd(e.Seed, i, 1)) % 1, side = i % 2 == 0 ? 1 : -1, x = cx + side * (half + s * (0.35 + 0.85 * Rnd(e.Seed, i, 2)));
                 dc.DrawLine(Round(i % 3 == 0 ? Blue : 0xE8474C, on * Fade(p) * 0.85, s * 0.045), new Point(x, w.Y - s * 1.1 + p * s * 2.6), new Point(x, w.Y - s * 1.1 + p * s * 2.6 + s * 0.42));
             }
-            // The cape hangs from the word: the upper edge is fixed, the hem waves.
+            // The cape hangs from the word: the upper edge is fixed, the rest streams to one side in the wind.
             const int n = 28;
-            double top = w.Bottom - s * 0.3, length = s * 1.45 * open; // below the letters, which stay easy to read
-            Func<double, double, Point> at = (u, v) => new Point(cx + u * half * (0.82 + 0.5 * v * open) + Math.Sin(t * 5 + v * 3.4) * s * 0.13 * v, top + length * v * (1 - 0.1 * u * u) + Math.Sin(u * 7.5 + t * 7.5 - v * 2) * s * 0.11 * v);
-            for (int fold = 0; fold < 7; fold++) // folds: strips that catch more or less of the light
+            half = Math.Max(s * 0.7, Math.Min(half, s * 1.5));
+            double top = w.Bottom - s * 0.14, length = s * 1.05 * open; // below the letters, which stay easy to read
+            Func<double, double, Point> at = (u, v) => new Point(cx + u * half * (0.72 + 0.5 * v * open) + s * (0.3 * v * v * open + Math.Sin(t * 4.2 + v * 3.2) * 0.12 * v), top + length * v * (1 - 0.16 * u * u + 0.1 * u) + Math.Sin(u * 5.5 + t * 6 - v * 2) * s * 0.1 * v - (1 - v) * s * 0.07 * (1 - u * u));
+            var cloth = new StreamGeometry();
+            using (var c = cloth.Open())
             {
-                double u0 = -1 + fold * 2 / 7.0, u1 = u0 + 2 / 7.0 + 0.01, lit = 0.5 + 0.5 * Math.Sin(fold * 2.3 + t * 5);
-                var g = new StreamGeometry();
-                using (var c = g.Open())
-                {
-                    c.BeginFigure(at(u0, 0), true, true);
-                    for (int k = 1; k <= n; k++) c.LineTo(at(u0, k / (double)n), true, true);
-                    for (int k = 1; k <= 6; k++) c.LineTo(at(u0 + (u1 - u0) * k / 6, 1), true, true);
-                    for (int k = n; k >= 0; k--) c.LineTo(at(u1, k / (double)n), true, true);
-                }
-                g.Freeze();
-                dc.DrawGeometry(Flat(Mix(0x8E1016, 0xD92A2E, lit), on * 0.92), null, g);
-            }
-            var hem = new StreamGeometry();
-            using (var c = hem.Open())
-            {
-                c.BeginFigure(at(-1, 0), false, false);
+                c.BeginFigure(at(-1, 0), true, true);
                 for (int k = 1; k <= n; k++) c.LineTo(at(-1, k / (double)n), true, true);
                 for (int k = 1; k <= n; k++) c.LineTo(at(-1 + 2.0 * k / n, 1), true, true);
                 for (int k = n; k >= 0; k--) c.LineTo(at(1, k / (double)n), true, true);
+                for (int k = n - 1; k > 0; k--) c.LineTo(at(-1 + 2.0 * k / n, 0), true, true);
             }
-            hem.Freeze();
-            dc.DrawGeometry(null, Round(0x4A060A, on, s * 0.045), hem);
+            cloth.Freeze();
+            dc.DrawGeometry(Flat(0xD3262B, on), Round(0x4A060A, on, s * 0.05), cloth);
+            for (int fold = 0; fold < 5; fold++) // soft folds: narrow at the shoulders, wider at the hem
+            {
+                double u = -0.72 + fold * 0.36 + 0.05 * Math.Sin(t * 3 + fold * 2);
+                bool lit = fold % 2 == 1;
+                var g = new StreamGeometry();
+                using (var c = g.Open())
+                {
+                    c.BeginFigure(at(u, 0.1), true, true);
+                    for (int k = 1; k <= 14; k++) c.LineTo(at(u - 0.1 * k / 14, 0.1 + 0.87 * k / 14), true, true);
+                    for (int k = 14; k >= 1; k--) c.LineTo(at(u + 0.1 * k / 14, 0.1 + 0.87 * k / 14), true, true);
+                }
+                g.Freeze();
+                dc.DrawGeometry(Flat(lit ? 0xEE5A55 : 0x971218, on * (lit ? 0.75 : 0.9)), null, g);
+            }
+            foreach (int side in new[] { -1, 1 }) dc.DrawEllipse(Flat(0xFFCB3A, on), Round(Ink0, on, s * 0.035), at(side * 0.97, 0.02), s * 0.1, s * 0.1); // clasps
             // A crest of our own above the word: red and gold, with a rising star.
             At(dc, cx, w.Y - s * 0.42, s * 1.3 * Math.Max(0.02, Pop(t - 0.15) * C((t - 0.1) / 0.1)), Math.Sin(t * 2) * 3, 1, () =>
             {
@@ -511,10 +576,13 @@ namespace MusikiLyrics
             double land = t - 0.26, sy = w.Y - s * 0.38, open = Soft(land / 0.3), breath = 0.85 + 0.15 * Math.Sin(t * 3);
             Glow(dc, cx, cy - s * 0.3, w.Width / 2 + s * 1.4, s * 1.6, on * (0.2 + 0.2 * open));
             // The fan of light turns slowly behind the star.
+            var beam = new RadialGradientBrush { MappingMode = BrushMappingMode.Absolute, Center = new Point(cx, sy), GradientOrigin = new Point(cx, sy), RadiusX = s * 1.85, RadiusY = s * 1.85 };
+            foreach (double r in new[] { 0, 0.5, 1 }) beam.GradientStops.Add(new GradientStop(Color.FromArgb((byte)(120 * C(on * open) * (1 - r)), 0xFF, 0xE0, 0x8A), r));
+            beam.Freeze();
             if (open > 0)
                 for (int i = 0; i < 12; i++)
                 {
-                    double a = i * Math.PI / 6 + t * 0.22, half = 0.075, far = s * (i % 2 == 0 ? 1.75 : 1.3) * open * breath;
+                    double a = i * Math.PI / 6 + t * 0.22, half = 0.1, far = s * (i % 2 == 0 ? 1.85 : 1.45) * open * breath;
                     var g = new StreamGeometry();
                     using (var c = g.Open())
                     {
@@ -523,7 +591,7 @@ namespace MusikiLyrics
                         c.LineTo(new Point(cx + Math.Cos(a + half) * far, sy + Math.Sin(a + half) * far), true, true);
                     }
                     g.Freeze();
-                    dc.DrawGeometry(Flat(0xFFE08A, on * 0.2 * open), null, g);
+                    dc.DrawGeometry(beam, null, g);
                 }
             // The wreath: two branches start below the word and reach up beside it.
             double rx = w.Width / 2 + s * 0.52, ry = s * 0.98, oy = cy + s * 0.02;
@@ -603,21 +671,29 @@ namespace MusikiLyrics
                     {
                         double a = (k - 3) * 0.42 + 0.2 * (Rnd(e.Seed, k, side + 1) - 0.5), far = s * (0.5 + 0.5 * Rnd(e.Seed, k, side + 3)) * Ease(C(t / 0.25));
                         Point o = new Point(x + Math.Sin(a) * s * 0.3, ground), m = new Point(x + Math.Sin(a) * far * 0.8 + s * 0.05, ground + Math.Cos(a) * far * 0.16 + s * 0.05), z = new Point(x + Math.Sin(a) * far * 1.35, ground + Math.Cos(a) * far * 0.3);
-                        dc.DrawLine(Round(Ink0, on, s * 0.045), o, m); dc.DrawLine(Round(Ink0, on, s * 0.025), m, z);
+                        int crack = Scene.Bright ? Ink0 : Mix(Hue, 0x000000, 0.25); dc.DrawLine(Round(crack, on, s * 0.045), o, m); dc.DrawLine(Round(crack, on, s * 0.025), m, z);
                     }
                 dc.PushClip(new RectangleGeometry(new Rect(x - s * 1.4, ground - s * 3.2, s * 2.8, s * 3.2)));
-                At(dc, x, ground + s * 1.75 * (1 - up), s * 1.45, side * 5, side, () =>
+                At(dc, x, ground + s * 1.75 * (1 - up), s * 1.42, side * 5, side, () =>
                 {
                     Pen edge = Round(deep, on, 0.045);
-                    dc.DrawGeometry(Flat(skin, on), edge, Path(true, -0.25, 0.2, -0.27, -0.05, -0.36, -0.2, -0.26, -0.42, -0.1, -0.5, 0.14, -0.5, 0.27, -0.42, 0.36, -0.2, 0.28, -0.05, 0.26, 0.2, 0.1, 0.22, -0.1, 0.22, -0.25, 0.2)); // forearm
-                    dc.DrawGeometry(null, Round(deep, on * 0.7, 0.03), Curve(-0.1, 0, -0.14, -0.14, -0.08, -0.24, -0.12, -0.34));
-                    dc.DrawRoundedRectangle(Flat(skin, on), edge, new Rect(-0.4, -0.98, 0.8, 0.56), 0.16, 0.16);
-                    for (int k = 0; k < 4; k++) // knuckles and curled fingers
+                    int shade = Mix(skin, deep, 0.35);
+                    dc.DrawGeometry(Flat(skin, on), edge, Path(true, -0.4, 0.3, -0.42, 0.05, -0.36, -0.2, -0.3, -0.46, -0.1, -0.52, 0.12, -0.52, 0.3, -0.46, 0.38, -0.2, 0.44, 0.05, 0.42, 0.3, 0.14, 0.32, -0.14, 0.32, -0.4, 0.3)); // forearm
+                    dc.DrawGeometry(Flat(shade, on), null, Path(true, 0.27, -0.44, 0.35, -0.2, 0.41, 0.05, 0.4, 0.28, 0.32, 0.28, 0.28, 0.28, 0.24, 0.28, 0.27, 0.05, 0.24, -0.2, 0.27, -0.44));
+                    dc.DrawGeometry(null, Round(deep, on * 0.65, 0.028), Curve(-0.12, 0.02, -0.2, -0.1, -0.08, -0.2, -0.16, -0.36));
+                    dc.DrawGeometry(null, Round(deep, on * 0.65, 0.028), Curve(-0.13, -0.15, -0.04, -0.2, 0.0, -0.26, 0.02, -0.34));
+                    dc.DrawGeometry(Flat(0x6A3FA0, on), Round(0x2C1748, on, 0.045), Poly(-0.47, 0.3, -0.45, -0.1, -0.33, 0.0, -0.24, -0.13, -0.12, 0.01, 0.0, -0.1, 0.12, 0.02, 0.25, -0.12, 0.34, 0.01, 0.46, -0.08, 0.49, 0.3)); // torn sleeve
+                    dc.DrawGeometry(Flat(skin, on), edge, Path(true, -0.4, -0.94, -0.2, -1.0, 0.2, -1.0, 0.42, -0.92, 0.5, -0.8, 0.48, -0.55, 0.38, -0.43, 0.2, -0.36, -0.2, -0.36, -0.36, -0.42, -0.5, -0.54, -0.5, -0.8, -0.4, -0.94)); // back of the fist
+                    for (int k = 0; k < 4; k++) // curled fingers: knuckle, crease, shaded side
                     {
-                        dc.DrawRoundedRectangle(Flat(skin, on), edge, new Rect(-0.4 + k * 0.2, -1.04 + (k == 0 || k == 3 ? 0.04 : 0), 0.2, 0.4), 0.085, 0.085);
-                        dc.DrawEllipse(Flat(light, on), null, new Point(-0.3 + k * 0.2, -0.95 + (k == 0 || k == 3 ? 0.04 : 0)), 0.05, 0.035);
+                        double fx = -0.45 + k * 0.225, drop = k == 0 ? 0.05 : k == 3 ? 0.07 : 0;
+                        dc.DrawRoundedRectangle(Flat(skin, on), edge, new Rect(fx, -1.08 + drop, 0.225, 0.52 - drop), 0.1, 0.1);
+                        dc.DrawLine(Round(shade, on, 0.035), new Point(fx + 0.175, -0.92 + drop), new Point(fx + 0.175, -0.68));
+                        dc.DrawGeometry(null, Round(deep, on * 0.7, 0.025), Curve(fx + 0.05, -0.83 + drop, fx + 0.09, -0.8 + drop, fx + 0.13, -0.8 + drop, fx + 0.17, -0.83 + drop));
+                        dc.DrawEllipse(Flat(light, on), null, new Point(fx + 0.1, -0.985 + drop), 0.055, 0.035);
                     }
-                    dc.DrawRoundedRectangle(Flat(Mix(skin, light, 0.35), on), edge, new Rect(-0.44, -0.68, 0.56, 0.2), 0.1, 0.1); // the thumb across them
+                    dc.DrawGeometry(Flat(Mix(skin, light, 0.3), on), edge, Path(true, -0.5, -0.62, -0.42, -0.74, -0.2, -0.7, 0.08, -0.62, 0.22, -0.58, 0.22, -0.4, 0.08, -0.38, -0.12, -0.35, -0.34, -0.34, -0.44, -0.42, -0.54, -0.48, -0.54, -0.56, -0.5, -0.62)); // the thumb across them
+                    dc.DrawGeometry(Flat(light, on), Round(deep, on * 0.6, 0.02), Path(true, 0.0, -0.58, 0.08, -0.57, 0.15, -0.55, 0.15, -0.49, 0.15, -0.44, 0.08, -0.43, 0.0, -0.44, -0.03, -0.49, -0.03, -0.54, 0.0, -0.58)); // its nail
                 });
                 dc.Pop();
                 if (side == side0 && p > 0 && p < 1)

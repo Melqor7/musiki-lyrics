@@ -117,7 +117,7 @@ namespace MusikiLyrics
             Get<Button>("Now").Click += delegate { lyrics.SyncNow(); Sync(); };
             Get<Button>("Research").Click += delegate { lyrics.SearchAgain(); };
             Get<Button>("Quit").Click += delegate { Application.Current.Shutdown(); };
-            foreach (string name in new[] { "CreditRed", "CreditLib" })
+            foreach (string name in new[] { "CreditRed", "CreditLib", "CreditWave" })
                 Get<System.Windows.Documents.Hyperlink>(name).Click += (s, e) => System.Diagnostics.Process.Start(((System.Windows.Documents.Hyperlink)s).NavigateUri.AbsoluteUri);
 
             SetUpPicker();

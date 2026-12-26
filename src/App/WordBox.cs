@@ -28,13 +28,19 @@ namespace MusikiLyrics
         BentText Below { get { UIElementCollection c = Body.Children; return c[c.Count - 2] as BentText; } }
 
         // A word beside the sung one fades toward its outer end. where: -1 left, 1 right, 0 not at all.
-        public void Fade(int where, double ms)
+        // clear: it may be the one being sung, so it stays readable to its end. fits: how much of its width is inside the window.
+        public void Fade(int where, double ms, bool clear = false, double fits = 1)
         {
+            fits = Math.Round(Math.Max(0.1, Math.Min(1, fits)), 2);
+            if (where != 0 && (clear != this.clear || fits != this.fits)) { this.clear = clear; this.fits = fits; faded = -1; }
             if (where != 0 && side != where) { side = where; faded = -1; }
             goal = where == 0 ? 0 : 1;
             if (ms <= 0) fade = goal;
             pace = 1000 / Math.Max(1, ms);
         }
+
+        bool clear;
+        double fits = 1;
 
         // Once per frame, after everything else has been updated. If only the body moves inside the box, the body alone becomes an image.
         // whole: the box itself may become one too; not in a line, where neighbors keep pushing the bodies and the image would be made again and again.
@@ -48,8 +54,14 @@ namespace MusikiLyrics
                 if (now == 0) Body.OpacityMask = null;
                 else
                 {
-                    Color far = Color.FromArgb((byte)(255 - 225 * now), 0, 0, 0);
+                    Color far = Color.FromArgb((byte)(255 - (clear ? 70 : 225) * now), 0, 0, 0);
                     var mask = new LinearGradientBrush(side < 0 ? far : Colors.Black, side < 0 ? Colors.Black : far, 0);
+                    if (clear && fits < 1) // the end that leaves the window fades out completely
+                    {
+                        Color gone = Color.FromArgb((byte)(255 - 255 * now), 0, 0, 0);
+                        Func<double, double> at = part => side < 0 ? 1 - part : part;
+                        mask = new LinearGradientBrush(new GradientStopCollection { new GradientStop(Colors.Black, at(0)), new GradientStop(far, at(fits * 0.7)), new GradientStop(gone, at(fits)) }, 0);
+                    }
                     mask.Freeze();
                     Body.OpacityMask = mask;
                 }

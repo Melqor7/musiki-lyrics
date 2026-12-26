@@ -36,5 +36,5 @@ are in `OFL.txt` inside its folder. The fonts come from [Google Fonts](https://g
 
 ## Lyrics
 
-Lyrics are not part of this project. They are fetched while a song plays, from [lrc.red](https://lrc.red) and
-[LRCLIB](https://lrclib.net), and belong to their owners.
+Lyrics are not part of this project. They are fetched while a song plays, from [lrc.red](https://lrc.red),
+[LRCLIB](https://lrclib.net) and [Lastwave Lyrics](https://clashgram.org), and belong to their owners.
