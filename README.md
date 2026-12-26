@@ -22,6 +22,11 @@ Any player that reports its song to Windows: Spotify, Apple Music, iTunes, TIDAL
 SoundCloud, VLC, foobar2000, MusicBee, AIMP, Winamp and others. In a browser, only pages that also report an album name
 are accepted, so ordinary videos are ignored. Development and testing were done mostly with Spotify.
 
+## Download
+
+Get the zip from the [latest release](https://github.com/Melqor7/musiki-lyrics/releases/latest), extract all of it and start `Musiki-Lyrics.exe`.
+The program is not signed, so Windows may show a warning the first time.
+
 ## Build and run
 
 You need 64-bit Windows 10 or 11. There is nothing to install: the script uses the C# compiler that comes with Windows.
