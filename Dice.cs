@@ -75,56 +75,92 @@ namespace MusikiLyrics
             public Axis Times(double k) { return new Axis(X * k, Y * k, Z * k); }
         }
 
-        // Snap: a gloved hand presses the middle finger on the thumb and snaps; sound lines fly off. It repeats while the word is held.
-        static void Snap(DrawingContext dc, Rect w, double cx, double s, double t, double on)
+        // Nazar: a blue glass bead against the evil eye drops down on its cord and swings, small beads hang at both ends of the word, and rings of protection spread from it.
+        static void Nazar(DrawingContext dc, LiveEffect e, Rect w, double cx, double cy, double s, double t, double on)
         {
-            const double Press = 0.2, Round1 = 0.85;
-            int times = t < Press ? 0 : (int)((t - Press) / Round1);
-            double since = t - Press - times * Round1, back = Soft((since - 0.45) / 0.3); // after the snap the finger returns for the next one
-            double k = since < 0 ? 0 : C(since / 0.05) * (1 - back), hit = since < 0 ? 0 : Math.Exp(-since * 9);
-            double size = s * 1.35 * Pop(t), x = cx + s * 0.1, y = w.Y - s * 0.42 - hit * s * 0.06;
-            Glow(dc, cx, y, s * 1.7, s * 1.4, on * (0.22 + 0.4 * hit));
-            Point burst = new Point(x - size * 0.27, y - size * 0.2);
-            if (since >= 0 && since < 0.4)
+            double beadY = w.Y - s * 0.42, r = s * 0.44;
+            Glow(dc, cx, beadY, s * 1.5, s * 1.3, on * 0.45);
+            for (int k = 0; k < 3; k++) // rings of protection around the word
             {
-                double p = since / 0.4, a = on * (1 - p);
-                dc.DrawEllipse(null, Round(Hue, a * 0.7, s * 0.05 * (1 - p) + 0.5), burst, s * (0.15 + 0.85 * Math.Sqrt(p)), s * (0.15 + 0.85 * Math.Sqrt(p)));
-                for (int i = 0; i < 7; i++)
+                double p = t * 0.75 - 0.3 - k * 0.33;
+                if (p < 0) continue;
+                p %= 1;
+                double grow = 0.35 + 0.85 * Ease(p);
+                dc.DrawEllipse(null, Round(Mix(Hue, 0xFFFFFF, 0.35), on * Soft(p / 0.2) * (1 - Soft((p - 0.3) / 0.7)) * 0.6, s * (0.07 - 0.045 * p)), new Point(cx, cy - s * 0.1), (w.Width / 2 + s * 0.55) * grow, s * 1.05 * grow);
+            }
+            for (int side = -1; side <= 1; side += 2)
+            {
+                double late = t - 0.18 - (side > 0 ? 0.08 : 0), x = cx + side * (w.Width / 2 + s * 0.3);
+                Hang(dc, x, w.Y - s * 0.55, s * 0.62, s * 0.17, late, side * 1.3 + e.Seed, on, 0);
+            }
+            double look = 0.55 * Math.Sin(t * 1.9 + e.Seed) * Soft((t - 0.7) / 0.3); // the eye looks around, on guard
+            Hang(dc, cx, beadY - s * 0.95, s * 0.95, r, t, e.Seed, on, look);
+            for (int k = 0; k < 6; k++) // sparkles where the evil eye is turned away
+            {
+                double p = (t * 0.9 + Rnd(e.Seed, k, 7)) % 1, turn = k * Math.PI / 3 + Rnd(e.Seed, k, 8);
+                Glint(dc, cx + Math.Cos(turn) * (w.Width / 2 + s * 0.55), cy - s * 0.1 + Math.Sin(turn) * s * 0.95, s * 0.17, on * Math.Pow(Math.Sin(p * Math.PI), 3) * Soft((t - 0.35) / 0.2));
+            }
+        }
+
+        // A bead on a cord. x, y: where the cord is held.
+        static void Hang(DrawingContext dc, double x, double y, double cord, double r, double t, double seed, double on, double look)
+        {
+            if (t <= 0) return;
+            double fall = Bounce(C(t / 0.5)), swing = (16 * Math.Exp(-t * 1.1) + 4) * Math.Sin(t * 4.2 + seed) * Soft(t / 0.3), seen = on * Soft(t / 0.12);
+            dc.PushTransform(new RotateTransform(swing, x, y));
+            double by = y + cord * fall, top = by - r;
+            dc.DrawLine(Round(0x173A8C, seen, r * 0.16), new Point(x, y), new Point(x, top - r * 0.2));
+            dc.DrawLine(Round(0x7FB6FF, seen * 0.8, r * 0.05), new Point(x - r * 0.03, y), new Point(x - r * 0.03, top - r * 0.2));
+            dc.DrawEllipse(null, Round(0xF2C14E, seen, r * 0.13), new Point(x, top - r * 0.06), r * 0.17, r * 0.17); // gold ring
+            dc.DrawEllipse(Flat(0xF2C14E, seen), null, new Point(x, top - r * 0.36), r * 0.13, r * 0.13);
+            var glass = new RadialGradientBrush { GradientOrigin = new Point(0.36, 0.3), Center = new Point(0.5, 0.5), RadiusX = 0.58, RadiusY = 0.58 };
+            glass.GradientStops.Add(new GradientStop(Color.FromArgb((byte)(255 * C(seen)), 0x3F, 0x7C, 0xF5), 0));
+            glass.GradientStops.Add(new GradientStop(Color.FromArgb((byte)(255 * C(seen)), 0x14, 0x3F, 0xC0), 0.6));
+            glass.GradientStops.Add(new GradientStop(Color.FromArgb((byte)(255 * C(seen)), 0x0A, 0x1F, 0x78), 1));
+            glass.Freeze();
+            dc.DrawEllipse(glass, Round(0x9CC4FF, seen * 0.7, r * 0.05), new Point(x, by), r, r);
+            double ex = x + look * r * 0.13;
+            dc.DrawEllipse(Flat(0xF7FBFF, seen), null, new Point(x + look * r * 0.05, by), r * 0.66, r * 0.66);
+            dc.DrawEllipse(Flat(0x5EC3F5, seen), null, new Point(ex, by), r * 0.44, r * 0.44);
+            dc.DrawEllipse(Flat(0x0B1230, seen), null, new Point(ex + look * r * 0.06, by), r * 0.21, r * 0.21);
+            dc.DrawEllipse(Flat(0xFFFFFF, seen * 0.9), null, new Point(ex - r * 0.1, by - r * 0.1), r * 0.06, r * 0.06);
+            Geometry shine = Path(false, x - r * 0.8, by - r * 0.12, x - r * 0.74, by - r * 0.5, x - r * 0.45, by - r * 0.77, x - r * 0.1, by - r * 0.82);
+            dc.DrawGeometry(null, Round(0xFFFFFF, seen * 0.65, r * 0.1), shine);
+            dc.Pop();
+        }
+
+        // Voice: a waveform dances above the word like someone speaking, and sound travels away from both of its ends.
+        static void Voice(DrawingContext dc, LiveEffect e, Rect w, double cx, double cy, double s, double t, double on)
+        {
+            double y = w.Y - s * 0.3, half = Math.Max(w.Width / 2, s * 0.75) + s * 0.2, gap = s * 0.145;
+            Glow(dc, cx, y, half + s * 0.9, s * 1.1, on * 0.3);
+            int side = (int)(half / gap);
+            double grow = Ease(C(t / 0.25)), syllable = 0.55 + 0.45 * Math.Abs(Math.Sin(t * 5.2 + e.Seed)); // louder and softer, as in speech
+            for (int i = -side; i <= side; i++)
+            {
+                double far = Math.Abs(i) / (side + 1.0), open = C(grow * 1.4 - far * 0.4);
+                double wave = 0.5 + 0.5 * Math.Sin(t * 15 - Math.Abs(i) * 0.95 + Rnd(e.Seed, i + 60, 0) * 2.4), other = 0.5 + 0.5 * Math.Sin(t * 8.3 + i * 1.7);
+                double high = s * (0.045 + 0.4 * (1 - far * far) * syllable * (0.25 + 0.5 * wave + 0.25 * other)) * open;
+                dc.DrawLine(Round(Mix(Hue, 0xFFFFFF, 0.55 * wave * (1 - far)), on * (1 - 0.5 * far), s * 0.075), new Point(cx + i * gap, y - high), new Point(cx + i * gap, y + high));
+            }
+            for (int k = 0; k < 4; k++) // sound waves, one after another
+            {
+                double p = (t * 1.15 - k * 0.25) % 1;
+                if (p < 0 || t * 1.15 < k * 0.25) continue;
+                double r = s * (0.3 + 0.62 * p), a = on * Soft(p / 0.15) * (1 - Soft((p - 0.35) / 0.65)) * 0.85, sweep = 0.72;
+                for (int dir = -1; dir <= 1; dir += 2)
                 {
-                    double angle = Math.PI * (0.8 + i * 0.145), near = s * (0.22 + 0.45 * Math.Sqrt(p)), far = near + s * (i % 2 == 0 ? 0.3 : 0.18) * (1 - p * 0.6);
-                    dc.DrawLine(Round(i % 2 == 0 ? Hue : Mix(Hue, 0xFFFFFF, 0.6), a, s * 0.065), new Point(burst.X + Math.Cos(angle) * near, burst.Y + Math.Sin(angle) * near), new Point(burst.X + Math.Cos(angle) * far, burst.Y + Math.Sin(angle) * far));
+                    double x0 = cx + dir * (w.Width / 2 - s * 0.12);
+                    var arc = new StreamGeometry();
+                    using (var c = arc.Open())
+                    {
+                        c.BeginFigure(new Point(x0 + dir * r * Math.Cos(sweep), cy - r * Math.Sin(sweep)), false, false);
+                        c.ArcTo(new Point(x0 + dir * r * Math.Cos(sweep), cy + r * Math.Sin(sweep)), new Size(r, r), 0, false, dir > 0 ? SweepDirection.Clockwise : SweepDirection.Counterclockwise, true, true);
+                    }
+                    arc.Freeze();
+                    dc.DrawGeometry(null, Round(Hue, a, s * (0.075 - 0.035 * p)), arc);
                 }
             }
-            At(dc, x, y, size, -6 + 9 * k - 4 * (1 - C(t / Press)), 1, () =>
-            {
-                Func<double, double, double> to = (from, end) => from + (end - from) * k;
-                double[][] parts = // width, then the joints from the knuckle to the tip
-                {
-                    new[] { 0.19, 0.33, 0.08, 0.38, 0.2, 0.22, 0.25 }, // little finger, folded
-                    new[] { 0.2, 0.26, -0.03, 0.3, 0.13, 0.12, 0.19 }, // ring finger, folded
-                    new[] { 0.31, 0.03, 0.1, 0.22, 0.08, 0.24, 0.24, 0.19, 0.42, 0.13, 0.42, 0.05, 0.25 }, // palm and wrist
-                    new[] { 0.2, 0.2, -0.02, to(0.13, 0.17), to(-0.32, -0.33), to(0.0, 0.08), to(-0.5, -0.58) }, // forefinger
-                    new[] { 0.2, 0.09, 0.02, to(-0.08, 0.0), to(-0.27, -0.12), to(-0.27, 0.0), to(-0.17, 0.16) }, // middle finger: from the thumb down to the palm
-                    new[] { 0.21, 0.0, 0.24, to(-0.2, -0.22), to(0.13, 0.1), to(-0.28, -0.37), to(-0.05, -0.1) }, // thumb
-                };
-                int glove = Mix(Hue, 0xFFFFFF, 0.92), line = 0x2A2230;
-                for (int f = 0; f < parts.Length; f++)
-                {
-                    double[] part = parts[f];
-                    var g = new StreamGeometry();
-                    using (var c = g.Open())
-                    {
-                        c.BeginFigure(new Point(part[1], part[2]), f == 2, f == 2);
-                        if (f == 2 || f < 2) for (int i = 3; i < part.Length; i += 2) c.LineTo(new Point(part[i], part[i + 1]), true, true);
-                        else c.QuadraticBezierTo(new Point(part[3], part[4]), new Point(part[5], part[6]), true, true); // softly bent
-                    }
-                    g.Freeze();
-                    dc.DrawGeometry(null, Round(line, on, part[0] + 0.06), g);
-                    dc.DrawGeometry(f == 2 ? Flat(glove, on) : null, Round(glove, on, part[0]), g);
-                    if (f > 2) dc.DrawEllipse(Flat(glove, on), null, new Point(part[1] + (f == 5 ? 0.04 : 0), part[2] + (f == 5 ? 0 : 0.05)), part[0] * 0.5 + 0.02, part[0] * 0.5 + 0.02); // the finger grows out of the palm, without a line between them
-                }
-                dc.DrawRoundedRectangle(Flat(Hue, on), Round(line, on, 0.03), new Rect(-0.05, 0.47, 0.42, 0.16), 0.07, 0.07); // cuff
-            });
         }
 
         // Message: a chat on a phone. Someone is typing, the text arrives, and a heart is sent back with two check marks.

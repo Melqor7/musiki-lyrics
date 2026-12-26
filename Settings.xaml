@@ -251,7 +251,7 @@
     <Border Height="1" Background="#262833" Margin="0,6,0,6"/>
 
     <DockPanel>
-      <TextBlock DockPanel.Dock="Right" Text="Ctrl+Alt+↑" Opacity="0.55" VerticalAlignment="Center"/>
+      <TextBlock DockPanel.Dock="Right" Text="Ctrl+Alt+↑" Margin="14,0,0,0" Opacity="0.55" VerticalAlignment="Center"/>
       <CheckBox x:Name="ShowLyrics" Content="Sözleri masaüstünde göster"/>
     </DockPanel>
     <CheckBox x:Name="Busy" Content="Sağ altta küçük söz penceresi (yazı örtülünce)"/>

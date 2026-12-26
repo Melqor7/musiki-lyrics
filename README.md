@@ -3,7 +3,11 @@
 Shows the lyrics of the song you are listening to on your Windows desktop, on top of the wallpaper and below your windows.
 Words are colored as they are sung, and many of them come with a small animation of their own.
 
-![Some of the word effects](docs/effects.png)
+![Lyrics on the desktop: the word Paris raises the Eiffel Tower behind it](docs/screenshot.png)
+
+| Word by word | Musiki, in the instrumental parts |
+| --- | --- |
+| ![The word rose with roses growing above it](docs/rose.png) | ![The character nodding to the beat](docs/musiki.png) |
 
 ## Features
 
@@ -16,6 +20,14 @@ Words are colored as they are sung, and many of them come with a small animation
 - **Musiki** `(ᴗ_ᴗ。)`, a little character that nods to the beat in instrumental parts and watches your mouse while the music is stopped; click it to annoy it, circle the mouse quickly to make it dizzy, double-click it to quit
 - **A small lyrics window** at the bottom right when another window covers the desktop (optional)
 - Interface in **45 languages**
+
+Some of the word effects:
+
+![Some of the word effects](docs/effects.png)
+
+The settings screen, with a live preview at the top:
+
+<img src="docs/settings.png" alt="The settings screen" width="480">
 
 ## Supported players
 
@@ -54,7 +66,7 @@ The code is plain C# 5 and WPF, because that is what the built-in compiler suppo
 | File | What is in it |
 | --- | --- |
 | `App.cs` | The lyrics window, the frame loop, the tray icon |
-| `Effects.cs`, `Heroes.cs`, `Dice.cs`, `Cities.cs` | Word effects and the dictionary of words that trigger them |
+| `Effects.cs`, `Heroes.cs`, `Dice.cs`, `Snap.cs`, `Cities.cs` | Word effects and the dictionary of words that trigger them |
 | `Flow.cs`, `Moves.cs` | Lyric motions, outlines, springs, the frame clock |
 | `Lyrics.cs`, `Red.cs` | Finding, matching and timing lyrics |
 | `Media.cs`, `Clock.cs` | The playing song and its position |

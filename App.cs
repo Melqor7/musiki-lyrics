@@ -18,7 +18,7 @@ using WF = System.Windows.Forms;
 [assembly: System.Reflection.AssemblyTitle("Musiki-Lyrics")]
 [assembly: System.Reflection.AssemblyProduct("Musiki-Lyrics")]
 [assembly: System.Reflection.AssemblyDescription("Shows the lyrics of the playing song on the desktop")]
-[assembly: System.Reflection.AssemblyVersion("1.1.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.1.1.0")]
 
 namespace MusikiLyrics
 {
@@ -1252,6 +1252,7 @@ namespace MusikiLyrics
             double done = to > from ? Math.Max(0, Math.Min(1, (pos - from) / (to - from))) : 0;
             bool playing = current != null && current.Playing;
             Point? look = playing ? null : MouseFrom(note);
+            note.Outfit = current != null ? Effects.CostumeOf(current.Artist) : "";
             note.Step(steppedAt, playing, done, look);
             Touchable(look.HasValue && Math.Abs(look.Value.X) < 2.45 && Math.Abs(look.Value.Y) < 0.7);
         }

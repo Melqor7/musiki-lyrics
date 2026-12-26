@@ -148,7 +148,8 @@ namespace MusikiLyrics
         const double Life = 2.4;
         const int Most = 3; // at most this many notes at once
 
-        readonly DrawingVisual face = new DrawingVisual(), air = new DrawingVisual();
+        readonly DrawingVisual face = new DrawingVisual(), air = new DrawingVisual(), stage = new DrawingVisual(), body = new DrawingVisual(), back = new DrawingVisual(), top = new DrawingVisual();
+        readonly ContainerVisual head = new ContainerVisual(); // what is behind the face, the face, and what is on top of it
         readonly Dictionary<string, KeyValuePair<Geometry, double>> glyphs = new Dictionary<string, KeyValuePair<Geometry, double>>();
         readonly List<Flying> flying = new List<Flying>();
         readonly Brush rest, sung, still;
@@ -164,7 +165,8 @@ namespace MusikiLyrics
             IsHitTestVisible = false; // only on while the mouse is on the resting character
             Cursor = System.Windows.Input.Cursors.Hand;
             face.Effect = shadow;
-            AddVisualChild(air); AddVisualChild(face);
+            head.Children.Add(back); head.Children.Add(face); head.Children.Add(top);
+            AddVisualChild(stage); AddVisualChild(air); AddVisualChild(body); AddVisualChild(head);
         }
 
         // An invisible surface, so that the gaps between the characters can be clicked too.
@@ -177,8 +179,8 @@ namespace MusikiLyrics
             return b;
         }
 
-        protected override int VisualChildrenCount { get { return 2; } }
-        protected override Visual GetVisualChild(int i) { return i == 0 ? air : face; }
+        protected override int VisualChildrenCount { get { return 4; } }
+        protected override Visual GetVisualChild(int i) { return i == 0 ? stage : i == 1 ? air : i == 2 ? (Visual)body : head; }
 
         // While no music plays the eyes open and follow the mouse; they blink now and then and close if it rests for long.
         const double Sleepy = 30;
@@ -199,6 +201,84 @@ namespace MusikiLyrics
             stirred = last; // also wakes it up
         }
 
+        // While nodding, on any beat, unless it wears the hair of another artist, it may stand up in a stage light with a black hat on, glide backwards and then lean
+        // forward as stiff as a board, like a dancer whose shoes are nailed to the floor.
+        const double DanceChance = 0.03, DanceTime = 5.6, Lean = 36, Floor = 1.45, Rise = 0.72;
+        static readonly Random Luck = new Random();
+        double danceAt = -9, lastDone = -1, stand, bow, glide;
+        bool dancing;
+
+        public string Outfit = ""; // costume for the artist of the song, see Effects.CostumeOf
+        bool Hairy { get { return Outfit == "blue hair" || Outfit == "moustache"; } }
+
+        public void Dance() { danceAt = last; dancing = true; }
+
+        void Pose(double age)
+        {
+            stand = Effects.Ramp((age - 0.15) / 0.4) * (1 - Effects.Ramp((age - DanceTime + 0.5) / 0.4)) * tint;
+            bow = Effects.Ramp((age - 2.6) / 0.6) * (1 - Effects.Ramp((age - 4.1) / 0.5)) * tint;
+            glide = -1.25 * (Math.Max(0, Math.Min(1, (age - 0.7) / 1.7)) - Effects.Ramp((age - 4.6) / 0.6)) * tint;
+            double lit = Math.Min(Effects.Ramp(age / 0.3), 1 - Effects.Ramp((age - DanceTime + 0.4) / 0.4)) * tint, floor = Height / 2 + size * Floor;
+            using (DrawingContext dc = stage.RenderOpen())
+                Effects.Spotlight(dc, Width / 2, floor - size * 5, floor + size * 0.02, size * 2.5, size, lit * (0.92 + 0.08 * Math.Sin(age * 23) * Math.Sin(age * 9)));
+        }
+
+        void Figure(double age)
+        {
+            double x = Width / 2 + glide * size, floor = Height / 2 + size * Floor;
+            double steps = age > 0.7 && age < 2.4 ? (age - 0.7) / 0.425 : age > 4.6 && age < 5.2 ? (age - 4.6) / 0.3 : 0;
+            using (DrawingContext dc = body.RenderOpen()) Effects.Dancer(dc, x, floor, size, stand, steps, Lean * bow);
+            var m = new Matrix();
+            m.ScaleAt(1 - 0.24 * stand, 1 - 0.24 * stand, Width / 2, Height / 2);
+            m.Translate(glide * size, -Rise * stand * size);
+            m.RotateAt(Lean * bow, x, floor); // around the shoes
+            head.Transform = Fixed(m);
+        }
+
+        static Transform Fixed(Matrix m) { var t = new MatrixTransform(m); t.Freeze(); return t; }
+
+        void Hat(DrawingContext dc, double age)
+        {
+            double y = Height / 2 - size * 0.6, gleam = dancing ? (age - 3.2) / 0.7 : 0;
+            if (Outfit == "fedora") { Effects.Fedora(dc, Width / 2, y, size * 2.75, 3, 0.8, gleam, 1); return; } // never takes it off
+            double fall = Math.Min(1, age / 0.3), off = Effects.Ramp((age - DanceTime + 0.4) / 0.4), landed = age - 0.3; // drops onto the head and at the end flies off upwards
+            double tall = landed > 0 ? 1 + Math.Exp(-landed * 13) * Math.Sin(landed * 30) * 0.14 : 1;
+            Effects.Fedora(dc, Width / 2, y - size * (1.1 * (1 - fall * fall) + 0.7 * off), size * 2.75, 3 - 8 * (1 - fall) - 10 * off, 0.8 * tall, gleam, Math.Min(1, age / 0.15) * (1 - off) * tint);
+        }
+
+        // Hats and hair are drawn once and only moved: they follow the nodding head smoothly, and the ends of the hair swing after it.
+        string worn = "";
+        double aimSide, aimUp, side, up, ends, speed;
+
+        void Follow(double dt, double age, bool ended)
+        {
+            bool changed = worn != Outfit || ended;
+            if (changed)
+            {
+                worn = Outfit;
+                using (DrawingContext dc = back.RenderOpen()) Effects.Wear(dc, worn, false, Width / 2, Height / 2, size);
+            }
+            if (changed || dancing)
+                using (DrawingContext dc = top.RenderOpen())
+                {
+                    Effects.Wear(dc, worn, true, Width / 2, Height / 2, size);
+                    if (dancing || worn == "fedora") Hat(dc, age);
+                }
+            if (worn.Length == 0 && !dancing) return;
+            double ease = 1 - Math.Exp(-dt / 0.055);
+            side += (aimSide - side) * ease; up += (aimUp - up) * ease;
+            for (double left = dt; left > 0; left -= 0.02) { double d = Math.Min(left, 0.02); speed += ((side - ends) * 150 - speed * 8) * d; ends += speed * d; }
+            double x = Width / 2, y = Height / 2, dx = side * size * 0.11, dy = up * size * 0.75, lag = Math.Max(-0.3, Math.Min(0.3, (ends - side) * 0.1));
+            var m = new Matrix();
+            m.RotateAt(side * 2.4, x, y + size * 0.5);
+            m.Translate(dx, dy);
+            top.Transform = Fixed(m);
+            m = new Matrix(1, 0, lag, 1, -lag * (y - size), 0);
+            m.RotateAt(side * 1.5, x, y);
+            m.Translate(dx, dy);
+            back.Transform = Fixed(m);
+        }
+        bool Swinging { get { return worn.Length > 0 && (Math.Abs(aimSide - side) + Math.Abs(aimUp - up) + Math.Abs(ends - side) + Math.Abs(speed) * 0.1 > 0.02); } }
         // Circling the mouse very quickly, six times in a row, makes it dizzy, wherever on the screen the circles are.
         const double Dazed = 3.8, Window = 2.2, Enough = 6 * 2 * Math.PI, Least = 2; // Least: the least radius of the circles, in units of the size
         readonly Queue<Stroke> turns = new Queue<Stroke>();
@@ -261,23 +341,35 @@ namespace MusikiLyrics
             lean += (goal - lean) * (1 - Math.Exp(-dt / 0.16));
             tint += ((playing ? 1 : 0) - tint) * (1 - Math.Exp(-dt / 0.14));
             if (!playing && tint < 0.01) tint = 0;
+            double age = now - danceAt, rate = dt > 0 ? (done - lastDone) / dt : 0;
+            lastDone = done;
+            bool ended = dancing && (age > DanceTime || tint <= 0);
+            if (ended) { dancing = false; stand = bow = glide = 0; head.Transform = null; using (stage.RenderOpen()) { } using (body.RenderOpen()) { } }
+            if (dancing) { Pose(age); Figure(age); }
             bool cross = eyes == Cross, dizzy = eyes == Dizzy;
-            Moving = (goal - lean).Length > 0.15 || !playing && tint > 0 || cross || dizzy || turns.Count > 3;
+            Moving = (goal - lean).Length > 0.15 || !playing && tint > 0 || cross || dizzy || turns.Count > 3 || Swinging;
             Vector at = lean;
             if (cross) at.X += Math.Sin((now - crossAt) * 58) * size * (0.025 + 0.02 * pokes) * Math.Max(0.12, 1 - (now - crossAt) / 0.7);
-            if ((face.Offset - at).Length > 0.05 || !cross && face.Offset != at && at == new Vector()) face.Offset = at;
-            int turn = (int)Math.Round(4 * swing * Math.Cos(Math.PI * phase)), key = eyes > 0 ? 1000 + (int)Math.Round(lookX * 30) + 100 * (int)Math.Round(lookY * 30) + 10000 * eyes : swing < 0.12 ? 50 : turn;
-            if (cross || dizzy || key != drawn || Math.Abs(done - drawnFill) > 0.002 || tint != drawnTint && (tint == 0 || Math.Abs(tint - drawnTint) > 0.02))
+            if ((head.Offset - at).Length > 0.05 || !cross && head.Offset != at && at == new Vector()) head.Offset = at;
+            int turn = (int)Math.Round(4 * swing * (1 - stand) * Math.Cos(Math.PI * phase)), key = eyes > 0 ? 1000 + (int)Math.Round(lookX * 30) + 100 * (int)Math.Round(lookY * 30) + 10000 * eyes : swing < 0.12 ? 50 : turn;
+            if (dancing || ended || worn != Outfit || cross || dizzy || key != drawn || Math.Abs(done - drawnFill) > 0.002 || tint != drawnTint && (tint == 0 || Math.Abs(tint - drawnTint) > 0.02))
             {
                 drawn = key; drawnFill = done; drawnTint = tint;
                 using (DrawingContext dc = face.RenderOpen())
-                    if (dizzy) Daze(dc, done, now - dizzyAt); else if (eyes > 0) Face(dc, 2, lookX * 2.4, done, eyes); else if (key == 50) Face(dc, 3, 0, done); else Face(dc, Math.Abs(turn), turn * 0.75, done);
+                {
+                    if (dancing && stand > 0.5) Face(dc, bow > 0.25 ? 3 : 2, bow > 0.25 ? 0 : 0.8 * Math.Sign(Math.Cos(Math.PI * phase)), done);
+                    else if (dizzy) Daze(dc, done, now - dizzyAt); else if (eyes > 0) Face(dc, 2, lookX * 2.4, done, eyes); else if (key == 50) Face(dc, 3, 0, done); else Face(dc, Math.Abs(turn), turn * 0.75, done);
+                }
             }
+
+            Follow(dt, age, ended);
 
             int beatNow = (int)Math.Floor(phase);
             if (beatNow != lastBeat)
             {
                 lastBeat = beatNow;
+                bool time = rate > 0 && (1 - done) / rate > DanceTime + 0.5; // the lyrics must not cut it short
+                if (playing && !dancing && !Hairy && time && Opacity > 0.6 && now - danceAt > 8 && Luck.NextDouble() < (Outfit == "fedora" ? DanceChance * 4 : DanceChance)) Dance();
                 if (playing && beatNow % 2 == 0 && flying.Count < Most && Opacity > 0.6)
                 {
                     count++;
@@ -319,7 +411,7 @@ namespace MusikiLyrics
         {
             string[] p = Poses[pose];
             double u = size / 40, near = Math.Abs(side) * 3.5, eyeL = 34 - (side < 0 ? near : 0), eyeR = 34 - (side > 0 ? near : 0);
-            double gapL = (3 + side) * 9 + (side > 0 ? near : 0), gapR = (3 - side) * 9 + (side < 0 ? near : 0);
+            double room = Outfit.Length > 0 ? 6.5 : 9, gapL = (3 + side) * room + (side > 0 ? near : 0), gapR = (3 - side) * room + (side < 0 ? near : 0);
             double inner = gapL + eyeL + 24 + eyeR + gapR, x0 = Width / 2 / u - inner / 2 + side * 3, y = Height / 2 / u + 13;
             var all = new GeometryGroup { FillRule = FillRule.Nonzero };
             Action<string, double> put = (c, mid) =>
@@ -331,6 +423,8 @@ namespace MusikiLyrics
                 all.Children.Add(one);
             };
             centered = eyes == 0 ? side == 0 : Math.Abs(side) < (centered ? 0.65 : 0.45); // the margin keeps the second drop from flickering
+            double high = (Middle("˘") - Middle("ᴗ")) / size, rise = eyes > 0 ? 0 : pose == 0 ? high - 0.05 : pose == 1 ? high : pose == 2 ? 0 : pose == 3 ? 0.03 : 0.06;
+            aimSide = eyes == Behind ? 0 : side; aimUp = eyes > 0 && eyes < Dizzy ? lookY * 0.12 : rise;
             double level = y;
             put("(", x0 - 6);
             Action<double> eye = mid =>
@@ -349,17 +443,29 @@ namespace MusikiLyrics
             if (eyes != Behind)
             {
                 if (open) eye(x0 + gapL + eyeL / 2); else put(p[0], x0 + gapL + eyeL / 2);
-                put(open ? "_" : p[1], x0 + gapL + eyeL + 12);
+                bool hairyLip = Outfit == "moustache";
+                double before = y;
+                if (hairyLip) y += rise * 40; // the mouth stays right under the moustache, and both nod with the eyes
+                put(open || hairyLip ? "_" : p[1], x0 + gapL + eyeL + 12);
+                y = before;
                 if (open) eye(x0 + gapL + eyeL + 24 + eyeR / 2); else put(p[2], x0 + gapL + eyeL + 24 + eyeR / 2);
                 if (centered || side > 0 || eyes >= Cross && side == 0) put(drop, x0 + gapL - 12);
                 if (centered || side < 0) put(drop, x0 + inner - gapR + 12);
             }
+            double faceY = y;
             y = level;
             put(")", x0 + inner + 6);
             all.Freeze();
+            Paint(dc, all, done, (x0 - 14 + done * (inner + 28)) * u);
+            if (Outfit == "moustache" && eyes != Behind) Effects.Lip(dc, (x0 + gapL + eyeL / 2) * u, (x0 + gapL + eyeL + 12) * u, (x0 + gapL + eyeL + 24 + eyeR / 2) * u, Height / 2 + rise * size + (faceY - level) * u, size, eyes == Cross);
+        }
+
+        double Middle(string c) { Rect b = Glyph(c).Key.Bounds; return b.Y + b.Height / 2; }
+        void Paint(DrawingContext dc, Geometry all, double done, double to)
+        {
             if (tint <= 0) { dc.DrawGeometry(still, null, all); return; }
             dc.DrawGeometry(rest, null, all);
-            if (done > 0) Fill(dc, all, (x0 - 14 + done * (inner + 28)) * u);
+            if (done > 0) Fill(dc, all, to);
             if (tint > 0.98) return;
             dc.PushOpacity(1 - tint);
             dc.DrawGeometry(still, null, all);
