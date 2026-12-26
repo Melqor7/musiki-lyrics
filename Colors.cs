@@ -161,11 +161,12 @@ namespace MusikiLyrics
         public static string Language { get; private set; }
 
         // onlyOwn: every word counts only if the song is in that language
+        // A final k softens before a vowel in Turkish: uçak, uçağım.
         public static Rule Parse(string row, bool onlyOwn)
         {
             string[] p = row.Split(new[] { '/' }, 3);
             var words = p[2].Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries)
-                .Select(w => w.Replace("~", TrEnd).Replace("^", DeEnd).Replace("#", RuEnd).Replace("%", PlEnd)).ToList();
+                .Select(w => Regex.Replace(w, "([aeıioöuü][^aeıioöuü~]*[aeıioöuü])k~", "$1(?:k|ğ(?=[aeıiuü]))~").Replace("~", TrEnd).Replace("^", DeEnd).Replace("#", RuEnd).Replace("%", PlEnd)).ToList();
             return new Rule { Language = p[0], Color = p[1], Safe = Any(words.Where(w => !onlyOwn && w[0] != '!')), Own = Any(words.Select(w => w.TrimStart('!'))) };
         }
 
@@ -256,7 +257,7 @@ namespace MusikiLyrics
 
         public static Tint Plain { get { return Scene.On || Scene.OwnFill >= 0 ? Own(Scene.Sung) : Palette[""]; } }
 
-        static Tint Own(int hue)
+        public static Tint Own(int hue)
         {
             Tint t;
             if (!ByHue.TryGetValue(hue, out t)) ByHue[hue] = t = Make(hue, hue, false);

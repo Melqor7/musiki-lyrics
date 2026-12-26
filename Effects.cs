@@ -22,7 +22,7 @@ namespace MusikiLyrics
     // The motion applied to the word itself.
     public struct Pose { public double X, Y, Turn, Size; }
 
-    public static class Effects
+    public static partial class Effects
     {
         public const double Linger = 0.9; // time for the particles to disappear after the word ends
 
@@ -30,28 +30,38 @@ namespace MusikiLyrics
 
         static readonly string[] Table =
         {
+            "en/snap/snaps? snapping snappin fingersnaps? finger-snaps?", "tr/snap/şıklat\\w* şıkırdat\\w*", "de/snap/schnipsen? schnipse",
+            "tr/dice/zar~ zarlar~", "en/dice/dice", "es/dice/dados", "pt/dice/!dados", "fr/dice/!dés", "de/dice/würfeln?", "it/dice/!dadi", "nl/dice/dobbelst\\w+", "ru/dice/!кубик\\w*", "el/dice/ζάρια?", "ar/dice/نرد النرد",
+            "en/onering/rings? frodo gollum sauron mordor", "ru/onering/кольц[оае]", "tr/superman/süpermen~ süperman~ superman~", "en/superman/superman supergirl", "ru/superman/супермен\\w*", "tr/hulk/hulk~", "en/hulk/hulk", "ru/hulk/халк",
+            "tr/thor/thor~", "en/thor/thor mjolnir mjölnir", "ru/thor/!тор !тора", "tr/loki/loki~", "en/loki/loki", "ru/loki/!локи", "tr/zeus/zeus~", "en/zeus/zeus olympus", "ru/zeus/зевс\\w*", "el/zeus/δίας", "pl/zeus/zeusa?",
+            "tr/ironman/ironman~", "en/ironman/iron-?man", "tr/spider/örümcek~ örümcekler~ örümce[ğ]\\w*", "en/spider/spiders? spider-?man cobwebs? spiderwebs?", "es/spider/arañas?", "fr/spider/araignées?", "de/spider/spinne", "it/spider/ragn[oi]", "pt/spider/aranhas?", "ru/spider/паук паука пауки", "el/spider/αράχνη",
+            "en/batman/batman", "tr/batman/yarasa~ yarasalar~", "ru/batman/бэтмен\\w*", "tr/trident/poseidon~", "en/trident/poseidon trident", "fr/trident/poséidon", "ru/trident/посейдон\\w*", "el/trident/ποσειδώνας", "tr/medusa/medusa~", "en/medusa/medusa gorgon", "fr/medusa/méduse", "ru/medusa/горгон\\w*", "el/medusa/μέδουσα",
+            "tr/zombie/zombi~ zombiler~", "en/zombie/zombies? undead", "es/zombie/zombis", "pt/zombie/zumbis?", "ru/zombie/зомби", "el/zombie/ζόμπι", "ar/zombie/زومبي",
+            "tr/robot/robot~ robotlar~ robotik", "en/robot/robots? robotic androids? cyborgs?", "de/robot/roboter[ns]?", "pt/robot/robôs?", "pl/robot/roboty", "hu/robot/robotok", "ru/robot/робот\\w*", "el/robot/ρομπότ", "ar/robot/روبوت",
+            "tr/paradise/cennet~ cennetler~", "en/paradise/heavens? heavenly paradise", "es/paradise/paraísos?", "fr/paradise/paradis", "de/paradise/paradies", "it/paradise/paradiso", "ru/paradise/рай рая раю раем", "pl/paradise/!raj !raju !rajem", "nl/paradise/paradijs !hemel", "hu/paradise/mennyország\\w*", "sv/paradise/paradiset", "el/paradise/παράδεισο\\w*", "ar/paradise/الجنة جنة",
+            "tr/hell/cehennem~ cehennemler~", "en/hell/!hell hellfire", "es/hell/infiernos?", "fr/hell/enfers?", "de/hell/hölle", "it/hell/inferno", "ru/hell/ад аду адом", "pl/hell/piekł[oaue]\\w* piekle", "nl/hell/!hel", "hu/hell/pokol\\w* pokl\\w*", "sv/hell/helvete\\w*", "el/hell/κόλαση\\w*", "ar/hell/جهنم الجحيم",
             "tr/police/polis~ siren~ polisler~ karakol~", "tr/music/şarkı~ müzik~ müzi[ğk]\\w* nota~ melodi~ türkü~ gitar~ piyano~ keman~ beste~ şarkılar~ ezgi~ davul~",
             "tr/love/aşk~ aşık~ âşık~ sevgi~ sevgili~ sevda~ kalp~ kalpli kalpsiz\\w* kalb[ie]\\w* yüre[kğ]\\w* sevi?yor\\w* seviyorum sevdim sevdiğim", "tr/kiss/öp\\w* buse~ dudak~ duda[ğ]\\w*",
             "tr/cigar/sigara~ sigaralar~ tütün~ izmarit~", "tr/smoke/duman~ dumanlar~", "tr/fog/sis~ sisler~ sisli pus~ puslu", "tr/cloud/bulut~", "tr/coffee/kahve~ kahveler~ espresso~ latte~", "tr/tea/çay~ çaylar~ demli~", "tr/search/ara aramak arıyor\\w* aradı\\w* ararım arar ararken ararsan bul buldu\\w* bulur\\w* bulama\\w* bulmak bulsam bulaca\\w* nerede nerdesin neredesin",
-            "tr/tear/ağla\\w* gözyaş\\w* ağlı?yor\\w* hüzün~ hüzn\\w*", "tr/rain/yağmur~ yağıyor\\w*", "tr/snow/kar karlar\\w* karda kardan karlı kartanesi kardanadam kış~", "tr/cold/soğuk~ soğuklar~ soğu[ğ]\\w* soğudu\\w* üşü\\w* buz~ buzlar~ donuyor\\w* dondu\\w* ayaz~", "tr/hot/sıcak~ sıcaklar~ sıca[ğ]\\w* sıcacık ısın\\w* ısıt\\w* terle\\w*", "tr/fire/ateş~ alev~ yan yanmak yanma yanmam yanmaz\\w* yanmış\\w* yanıyo\\w* yanar\\w* yanarken yandı\\w* yandık\\w* yanan\\w* yanaca\\w* yansın\\w* yansam yansa yanayım yanalım yanarak yanık~ yangın~ yak yakmak yakma yakar\\w* yakan\\w* yakaca\\w* yaksın yakıyo\\w* yaktı\\w* yaktın\\w* tutuş\\w* kül küller\\w* cehennem~",
-            "tr/star/yıldız~ yıldızlar~", "tr/soul/ruh~ ruhlar~ ruhsuz\\w* ruhani", "en/soul/souls? spirits?", "es/soul/!almas? espíritus?", "fr/soul/!âmes? !esprits?", "de/soul/seelen?", "it/soul/!anima !anime !spiriti?", "pt/soul/!almas? espíritos?", "ru/soul/душа души душе душу душой душою душам душами душах", "pl/soul/!dusz[aęyąo]", "nl/soul/!ziel !zielen", "ar/soul/روح الروح روحي أرواح", "tr/universe/evren~ evrenler~ evrensel k[aâ]inat~ kozmos~ kozmik galaksi~ galaksiler~ samanyolu\\w* uzay~", "en/universe/univers(?:e|es|al) galax(?:y|ies) cosmos cosmic", "tr/donkey/!apo~", "tr/spark/kıvılcım~ kıvılcımlar~", "en/spark/sparks?", "tr/life/hayat~ hayatlar~ yaşam~ yaşamlar~ ömür~ ömürler~ ömr\\w*", "en/life/life lifetime", "tr/doom/kıyamet~ kıyametler~ mahşer~", "en/doom/apocalypse apocalyptic armageddon doomsday", "tr/sky/gökyüzü\\w* gök gökler\\w* göğ[eü]\\w* sema~", "tr/day/gün~ günler~ gündüz~ gündüzler~ bugün~ günaydın", "tr/moon/ay gece~ geceler~ geceleyin akşam~ akşamüstü karanlık~ karanlı[ğ]\\w* dolunay~ mehtap mehtab\\w* ayışığı", "tr/sun/güneş~ ışık~ ışı[ğ]\\w* sabah~ sabahleyin gündoğumu şafak~ aydınlı\\w*", "tr/phone/telefon~ telefonu\\w* zil~ alo", "tr/letter/mektup~ mektub\\w*", "tr/message/mesaj~", "tr/news/haber~ gazete~ gazeteci~ manşet~ müjde~", "es/news/noticias? periódicos?", "fr/news/!journal journaux", "de/news/nachrichten zeitung(?:en)?", "it/news/notizi[ae] giornal[ei]", "pt/news/notícias? jornal jornais", "ru/news/новост\\w* газет\\w*", "nl/news/nieuws krant(?:en)?", "pl/news/wiadomości gazet\\w*", "id/news/!berita", "el/news/εφημερίδ\\w* ειδήσεις",
+            "tr/tear/ağla\\w* gözyaş\\w* ağlı?yor\\w* hüzün~ hüzn\\w*", "tr/rain/yağmur~ yağıyor\\w*", "tr/snow/kar karlar\\w* karda kardan karlı kartanesi kardanadam kış~", "tr/cold/soğuk~ soğuklar~ soğu[ğ]\\w* soğudu\\w* üşü\\w* buz~ buzlar~ donuyor\\w* dondu\\w* ayaz~", "tr/hot/sıcak~ sıcaklar~ sıca[ğ]\\w* sıcacık ısın\\w* ısıt\\w* terle\\w*", "tr/fire/ateş~ alev~ yan yanmak yanma yanmam yanmaz\\w* yanmış\\w* yanıyo\\w* yanar\\w* yanarken yandı\\w* yandık\\w* yanan\\w* yanaca\\w* yansın\\w* yansam yansa yanayım yanalım yanarak yanık~ yangın~ yak yakmak yakma yakar\\w* yakan\\w* yakaca\\w* yaksın yakıyo\\w* yaktı\\w* yaktın\\w* tutuş\\w* kül küller\\w*",
+            "tr/star/yıldız~ yıldızlar~", "tr/soul/ruh~ ruhlar~ ruhsuz\\w* ruhani", "en/soul/souls? spirits?", "es/soul/!almas? espíritus?", "fr/soul/!âmes? !esprits?", "de/soul/seelen?", "it/soul/!anima !anime !spiriti?", "pt/soul/!almas? espíritos?", "ru/soul/душа души душе душу душой душою душам душами душах", "pl/soul/!dusz[aęyąo]", "nl/soul/!ziel !zielen", "ar/soul/روح الروح روحي أرواح", "tr/universe/evren~ evrenler~ evrensel k[aâ]inat~ kozmos~ kozmik galaksi~ galaksiler~ samanyolu\\w* uzay~", "en/universe/univers(?:e|es|al) galax(?:y|ies) cosmos cosmic", "tr/donkey/!apo~", "tr/spark/kıvılcım~ kıvılcımlar~", "en/spark/sparks?", "tr/life/hayat~ hayatlar~ yaşam~ yaşamlar~ ömür~ ömürler~ ömr\\w*", "en/life/life lifetime", "tr/doom/kıyamet~ kıyametler~ mahşer~", "en/doom/apocalypse apocalyptic armageddon doomsday", "tr/sky/gökyüzü\\w* gök gökler\\w* göğ[eü]\\w* sema~", "tr/day/gün~ günler~ gündüz~ gündüzler~ bugün~ günaydın", "tr/moon/ay gece~ geceler~ geceleyin akşam~ akşamüstü karanlık~ karanlı[ğ]\\w* dolunay~ mehtap mehtab\\w* ayışığı", "tr/sun/güneş~ ışık~ ışı[ğ]\\w* sabah~ sabahleyin gündoğumu şafak~ aydınlı\\w*", "tr/phone/telefon~ telefonu\\w* zil~ alo", "tr/letter/mektup~ mektub\\w*", "tr/message/mesaj~ mesajlar~ sms~", "es/message/mensajes?", "pt/message/mensage(?:m|ns)", "fr/message/!messages?", "de/message/nachricht", "it/message/messaggi[oi]?", "ru/message/сообщени\\w*", "nl/message/bericht(?:en|je|jes)?", "tr/news/haber~ gazete~ gazeteci~ manşet~ müjde~", "es/news/noticias? periódicos?", "fr/news/!journal journaux", "de/news/nachrichten zeitung(?:en)?", "it/news/notizi[ae] giornal[ei]", "pt/news/notícias? jornal jornais", "ru/news/новост\\w* газет\\w*", "nl/news/nieuws krant(?:en)?", "pl/news/wiadomości gazet\\w*", "id/news/!berita", "el/news/εφημερίδ\\w* ειδήσεις",
             "es/letter/!cartas?", "pt/letter/!cartas?", "fr/letter/lettres?", "de/letter/!briefe?", "it/letter/letter[ae]", "ru/letter/письм\\w*", "nl/letter/!brief !brieven",
             "tr/break/kırık~ kırıl\\w* kırdı\\w* kırar\\w* kırma paramparça parça~ yıkıl\\w* yıktı\\w*", "tr/money/para~ paralar~ zengin~ milyon~ dolar~ lira~", "tr/speed/koş koşar\\w* koştu\\w* koşuyor\\w* kaçar\\w* kaçtı\\w* kaçıyor\\w* hızlı araba~ yol~ yollar~ gaz",
             "tr/fly/uç uçuyor\\w* uçar\\w* uçtu\\w* uçmak uçma uçmam uçsam uçsak uçalım uçurtma~ uçak~", "tr/wings/kanat~ kanad\\w*", "tr/bird/kuş~ martı~ serçe~ güvercin~", "tr/wind/rüzg[aâ]r~ fırtına~ esiyor\\w* eser", "tr/bolt/şimşek~ yıldırım~ elektrik~", "tr/bang/silah~ kurşun~ tabanca~ bomba~ patla\\w*",
             "tr/clock/saat~ saatler~ zaman~ dakika~ saniye~ yıllar~ bekle\\w*", "tr/party/dans~ oyna\\w* parti~ eğlen\\w* bayram~ düğün~", "tr/drink/şarap~ şarab\\w* rakı~ bira~ içki~ içkili viski~ votka~ tekila~ şampanya~ kadeh~ kade[hğ]\\w* meyhane~ alkol~ alkollü içiyor\\w* içelim şerefe", "tr/drink/bar barda bardan bara barlar~ barmen~ bardak~ barda[ğ]\\w*", "tr/bard/bard bardı bardın bardlar\\w* bard'\\w* ozan~ ozanlar~", "en/bard/bards? minstrels? troubadour", "tr/death/ölüm~ ölümler~ ölümsüz\\w* ölmek ölme ölmem ölmez\\w* öldü(?!r)\\w* ölür\\w* ölen ölece\\w* ölmü[şs]\\w* ölse\\w* ölesiye öleyim ölüyor\\w* ölü ölüler~ mezar~ tabut~ cenaze~ ecel~ azrail~ kefen~", "tr/drunk/sarhoş~ sarhoşu\\w* sarhoşluk~ ayyaş~ dumanlı çakırkeyif",
             "tr/petal/çiçek~ çiçe[ğ]\\w* çiçekler~ bahar~ bahçe~", "tr/eye/göz~ gözler~ bak baktı\\w* bakıyor\\w* bakar\\w* bakış\\w* gör gördü\\w*", "tr/wave/deniz~ dalga~ dalgalar~ okyanus~ sahil~ gemi~ yüz(?:üyor\\w*|erken)",
-            "tr/sleep/uyku~ uyuyor\\w* uyur\\w* uyudu\\w* uyuma\\w* uyu yorgun~", "tr/dream/rüya~ rüyalar~ hülya~ hülyalar~ hülyalı~ hayal~ hayaller~ dilek~", "tr/hope/umut~ umud\\w*", "tr/crown/kral~ krallar~ krallı[kğ]\\w* kraliçe~ kraliçeler~ prenses~ taç taçlar\\w* tacı\\w*", "tr/god/tanrı~ allah~ rabbim\\w* ilahi ilahım kutsal~ dua~ duam\\w*", "tr/rap/rap rapçi~ mikrofon~", "tr/rock/rak rakçı~", "tr/jazz/caz~ saksafon~", "tr/techno/tekno elektronik", "tr/kill/öldür\\w* katil~ katiller~ cinayet~", "en/kill/kill(?:s|ed|ing|er|ers)? murder(?:s|ed|er|ers)? assassins?", "es/kill/!matar !mato !matas asesin\\w*", "fr/kill/!tuer !tue !tué tueurs? meurtres?", "de/kill/töten tötet getötet mörder !mord", "it/kill/uccid\\w* ucciso", "pt/kill/!matar !matou assassin[oa]s?", "ru/kill/уби(?:ть|л|ла|ли|вать|ваешь|вает|йца|йцы|йство) убей", "tr/torture/işkence~ işkenceler~ eziyet~", "en/torture/tortur(?:e|es|ed|ing) torment\\w*", "es/torture/torturas? tormento", "de/torture/folter\\w* !qual !qualen", "ru/torture/пытк\\w* мучи\\w* мучен\\w*", "tr/poison/zehir~ zehirler~ zehirli\\w* zehirle\\w* zehirsiz\\w* zehr[ie]\\w* zıkkım~", "az/poison/zəhər\\w*", "en/poison/poison(?:s|ed|ous|ing)? venom venomous toxic toxins?", "es/poison/venenos? venenos[oa]s? tóxic[oa]s?", "fr/poison/!poisons? venin toxiques? empoisonn\\w*", "de/poison/!gift giftig\\w* vergift\\w*", "it/poison/velen[oi] velenos[oa] tossic[oa]", "pt/poison/venenos? tóxic[oa]s?", "ru/poison/яд яда яду ядом ядовит\\w* отрав\\w*", "pl/poison/trucizn\\w*", "nl/poison/vergif vergiftig\\w*", "ar/poison/السم سموم", "tr/chem/kimya~ kimyasal~ kimyasallar~ kimyager~ formül~ deney~ molekül~", "tr/angel/mele[kğ]\\w* cennet~", "tr/devil/şeytan~ şeytanlar~ günah~ günahlar~ günahk[aâ]r~ günahk[aâ]rlar~", "tr/bye/elveda hoşçakal hoşça veda~ güle",
+            "tr/sleep/uyku~ uyuyor\\w* uyur\\w* uyudu\\w* uyuma\\w* uyu yorgun~", "tr/dream/düş düşü düşüm düşümü düşüme düşümde düşümden düşümle düşümün düşünde düşünden düşümüz\\w* düşte düşten düşle\\w* rüya~ rüyalar~ hülya~ hülyalar~ hülyalı~ hayal~ hayaller~ dilek~", "tr/hope/umut~ umud\\w*", "tr/crown/kral~ krallar~ krallı[kğ]\\w* kraliçe~ kraliçeler~ prenses~ taç taçlar\\w* tacı\\w*", "tr/god/tanrı~ allah~ rabbim\\w* ilahi ilahım kutsal~ dua~ duam\\w*", "tr/rap/rap rapçi~ mikrofon~", "tr/rock/rak rakçı~", "tr/jazz/caz~ saksafon~", "tr/techno/tekno elektronik", "tr/kill/öldür\\w* katil~ katiller~ cinayet~", "en/kill/kill(?:s|ed|ing|er|ers)? murder(?:s|ed|er|ers)? assassins?", "es/kill/!matar !mato !matas asesin\\w*", "fr/kill/!tuer !tue !tué tueurs? meurtres?", "de/kill/töten tötet getötet mörder !mord", "it/kill/uccid\\w* ucciso", "pt/kill/!matar !matou assassin[oa]s?", "ru/kill/уби(?:ть|л|ла|ли|вать|ваешь|вает|йца|йцы|йство) убей", "tr/torture/işkence~ işkenceler~ eziyet~", "en/torture/tortur(?:e|es|ed|ing) torment\\w*", "es/torture/torturas? tormento", "de/torture/folter\\w* !qual !qualen", "ru/torture/пытк\\w* мучи\\w* мучен\\w*", "tr/poison/zehir~ zehirler~ zehirli\\w* zehirle\\w* zehirsiz\\w* zehr[ie]\\w* zıkkım~", "az/poison/zəhər\\w*", "en/poison/poison(?:s|ed|ous|ing)? venom venomous toxic toxins?", "es/poison/venenos? venenos[oa]s? tóxic[oa]s?", "fr/poison/!poisons? venin toxiques? empoisonn\\w*", "de/poison/!gift giftig\\w* vergift\\w*", "it/poison/velen[oi] velenos[oa] tossic[oa]", "pt/poison/venenos? tóxic[oa]s?", "ru/poison/яд яда яду ядом ядовит\\w* отрав\\w*", "pl/poison/trucizn\\w*", "nl/poison/vergif vergiftig\\w*", "ar/poison/السم سموم", "tr/chem/kimya~ kimyasal~ kimyasallar~ kimyager~ formül~ deney~ molekül~", "tr/angel/mele[kğ]\\w*", "tr/devil/şeytan~ şeytanlar~ günah~ günahlar~ günahk[aâ]r~ günahk[aâ]rlar~", "tr/bye/elveda hoşçakal hoşça veda~ güle",
             "tr/shake/kork\\w* titre\\w* deprem~", "tr/crazy/deli deliler\\w* delisi\\w* deliy\\w* delir\\w* çılgın~ divane~", "tr/shout/bağır\\w* çığlık~ haykır\\w* seslen\\w*", "tr/quiet/sus sustu\\w* susma\\w* sessiz\\w*", "tr/drop/düştü\\w* düşer\\w* düşüyor\\w* düşsem düşen",
-            "tr/diamond/elmas~ pırlanta~ inci~ yüzük~", "tr/gleam/güzel~ güzeller~ güzelim güzelli\\w* parla\\w* parlı?yor\\w* harika~ mükemmel~ muhteşem~ kusursuz~ şahane~ olağanüstü eşsiz~ büyüleyici~", "tr/magic/büyü büyüsü\\w* büyünün büyüyle büyülü büyülen\\w* büyüled\\w* büyüler sihir~ sihr\\w* sihirli sihirbaz~ tılsım~ tılsımlı fantastik~ fantezi~ masal~ masallar~ peri~ periler~ mucize~ mucizeler~", "tr/camera/fotoğraf~ resim~ resmin\\w* film~", "tr/world/dünya~ dünyalar~ cihan~ [aâ]lem~ evren~ yeryüzü\\w*", "tr/butterfly/kelebek~ kelebe[ğ]\\w*", "tr/smile/gülümse\\w* gülüyor\\w* güldü\\w* gülüş\\w* mutlu\\w*", "tr/drip/kan kanı kanım kanımı\\w* kanın kanında\\w* kanla kanlar\\w* kanda kandan kanıyor\\w* kanlı yara~",
+            "tr/diamond/elmas~ pırlanta~ inci~", "tr/onering/yüzük~ yüzükler~", "tr/gleam/güzel~ güzeller~ güzelim güzelli\\w* parla\\w* parlı?yor\\w* harika~ mükemmel~ muhteşem~ kusursuz~ şahane~ olağanüstü eşsiz~ büyüleyici~", "tr/magic/büyü büyüsü\\w* büyünün büyüyle büyülü büyülen\\w* büyüled\\w* büyüler sihir~ sihr\\w* sihirli sihirbaz~ tılsım~ tılsımlı fantastik~ fantezi~ masal~ masallar~ peri~ periler~ mucize~ mucizeler~", "tr/camera/fotoğraf~ resim~ resmin\\w* film~", "tr/world/dünya~ dünyalar~ cihan~ [aâ]lem~ evren~ yeryüzü\\w*", "tr/butterfly/kelebek~ kelebe[ğ]\\w*", "tr/smile/gülümse\\w* gülüyor\\w* güldü\\w* gülüş\\w* mutlu\\w*", "tr/drip/kan kanı kanım kanımı\\w* kanın kanında\\w* kanla kanlar\\w* kanda kandan kanıyor\\w* kanlı yara~",
             "tr/pulse/nabız nabz\\w* doktor~ hastane~ nefes~", "tr/jail/hapis~ hapishane~ zindan~ parmaklık~ tutsak~ esir~ mahkum~ mahkûm~",
 
             "en/police/police cops? sirens?", "en/music/music songs? sing singing sings sang melody melodies guitars? piano violin drums? radio beats? rhythm", "en/love/love loved loves lovers? loving hearts? !baby", "en/kiss/kiss kisses kissed kissing lips",
             "en/cigar/smoking smoked cigarettes? cigars? tobacco", "en/smoke/smok(?:e|es|ey|y)", "en/fog/fog foggy mist misty haze hazy", "en/cloud/clouds?", "en/coffee/coffee espresso latte", "en/tea/!tea", "en/search/search searching searched !find finding !found !seek seeking !where", "en/tear/cry crying cried cries tears? teardrops? weep\\w*", "en/rain/!rain raining raindrops? storm",
-            "en/snow/snow snowing winter", "en/cold/!cold !colder !ice frozen freezing", "en/hot/!hot !hotter !heat", "es/cold/frí[oa] hielo", "es/hot/calor caliente", "fr/cold/froid froide", "fr/hot/chaud chaude chaleur", "de/cold/kalt kalte kälte eis", "de/hot/heiß heiss hitze", "it/cold/fredd[oa]", "it/hot/cald[oa]", "pt/cold/fri[oa]", "pt/hot/calor quente", "ru/cold/холод\\w*", "ru/hot/жар\\w*", "en/fire/!fires? !burn burning burned flames? hell", "en/star/stars? space", "en/sky/!sky skies horizon", "en/day/!days? daylight", "en/moon/moon moonlight !nights? tonight midnight evening darkness", "en/sun/!sun sunshine sunlight sunrise !lights? morning mornings shine shining",
-            "en/phone/phone telephone !call calling called !ring ringing", "en/letter/letters?", "en/message/messages?", "en/news/news newspapers? headlines?", "en/break/break breaking broken !broke breaks shattered crash crashing", "en/money/money cash dollars? rich bills million", "en/speed/!run running runaway !fast faster !drive driving !cars? !road highway race racing",
+            "en/snow/snow snowing winter", "en/cold/!cold !colder !ice frozen freezing", "en/hot/!hot !hotter !heat", "es/cold/frí[oa] hielo", "es/hot/calor caliente", "fr/cold/froid froide", "fr/hot/chaud chaude chaleur", "de/cold/kalt kalte kälte eis", "de/hot/heiß heiss hitze", "it/cold/fredd[oa]", "it/hot/cald[oa]", "pt/cold/fri[oa]", "pt/hot/calor quente", "ru/cold/холод\\w*", "ru/hot/жар\\w*", "en/fire/!fires? !burn burning burned flames?", "en/star/stars? space", "en/sky/!sky skies horizon", "en/day/!days? daylight", "en/moon/moon moonlight !nights? tonight midnight evening darkness", "en/sun/!sun sunshine sunlight sunrise !lights? morning mornings shine shining",
+            "en/phone/phone telephone !call calling called ringing", "en/letter/letters?", "en/message/messages?", "en/news/news newspapers? headlines?", "en/break/break breaking broken !broke breaks shattered crash crashing", "en/money/money cash dollars? rich bills million", "en/speed/!run running runaway !fast faster !drive driving !cars? !road highway race racing",
             "en/fly/fly flying flies !flew airplanes? planes?", "en/wings/wings?", "en/bird/birds?", "en/wind/wind winds blowing", "en/bolt/lightning thunder electric electricity", "en/bang/!guns? !shot bullets? bomb bang boom explode", "en/clock/!time clock hours? minutes? !wait waiting forever", "en/party/dance dancing danced party parties celebrate disco",
             "en/drink/wine whiskey whisky !beer champagne drinks? drinking !bar tequila vodka alcohol liquor", "en/death/death !die dies died dying dead !grave funeral coffin", "es/death/muerte morir muero muert[oa]", "fr/death/mort mourir meurs", "de/death/tod sterben tot", "it/death/morte morire muoio", "pt/death/morte morrer", "ru/death/смерть смерти умер\\w* умр\\w*", "en/gleam/beautiful perfect wonderful amazing gorgeous !pretty brilliant !bright brighter lovely fabulous", "es/gleam/hermos[oa] bell[oa] perfect[oa] lind[oa]", "fr/gleam/beau belle magnifique parfaite? merveilleu\\w*", "de/gleam/schön\\w* wunderbar perfekt", "it/gleam/bell[oa] bellissim[oa] perfett[oa]", "pt/gleam/lind[oa] perfeit[oa]", "ru/gleam/красив\\w* прекрасн\\w*", "en/drunk/drunk wasted tipsy hungover", "en/petal/flowers? garden !spring bloom", "en/eye/eyes? look looking looked watching stare staring", "en/wave/!sea ocean waves? beach river swim swimming ship", "en/sleep/sleep sleeping asleep tired",
-            "en/dream/dreams? dreaming dreamed dreamer wish", "en/hope/hopes? hoping hoped hopeful", "es/hope/esperanzas?", "fr/hope/espoirs? espère", "de/hope/hoffnung(?:en)? hoffe", "it/hope/speranz[ae]", "pt/hope/esperanças?", "ru/hope/надежд\\w*", "en/magic/magic magical magically magicians? fantastic fantasy fantasies fairy fairies fairytales? miracles? wizards? witch witches enchanted", "es/magic/magia mágic[oa] fantástic[oa] hada milagro", "fr/magic/magie magique fantastique fée miracle", "de/magic/magie magisch\\w* zauber\\w* fantastisch\\w* wunder", "it/magic/magia magic[oa] fantastic[oa] miracolo", "pt/magic/magia mágic[oa] fantástic[oa] milagre", "ru/magic/маги\\w* волшеб\\w* чуд[оа]", "en/crown/kings? queens? crown princess throne", "en/god/gods? goddess lord almighty holy hallelujah pray prayers? praying", "en/rap/rap raps rapper rappers rapping microphone mic hip-hop hiphop", "en/pop/pop", "en/portal/portals?", "tr/portal/portal~", "en/rock/rock rockin rocking rocker rockstar metal guitarist", "en/jazz/jazz jazzy blues saxophone sax", "en/techno/techno edm dubstep electro trance dj deejay", "en/chem/chemistry chemicals? chemist chemists molecules? formulas? potions?", "es/chem/química", "fr/chem/chimie chimique", "de/chem/chemie chemisch", "it/chem/chimica", "en/angel/angels? heaven", "en/devil/devils? devilish satan lucifer hell demons? !sin !sins sinners?", "en/bye/goodbye bye farewell", "en/shake/shake shaking scared afraid fear tremble earthquake", "en/crazy/crazy insane mad madness", "en/shout/scream screaming shout shouting !loud louder yell",
+            "en/dream/dreams? dreaming dreamed dreamer wish", "en/hope/hopes? hoping hoped hopeful", "es/hope/esperanzas?", "fr/hope/espoirs? espère", "de/hope/hoffnung(?:en)? hoffe", "it/hope/speranz[ae]", "pt/hope/esperanças?", "ru/hope/надежд\\w*", "en/magic/magic magical magically magicians? fantastic fantasy fantasies fairy fairies fairytales? miracles? wizards? witch witches enchanted", "es/magic/magia mágic[oa] fantástic[oa] hada milagro", "fr/magic/magie magique fantastique fée miracle", "de/magic/magie magisch\\w* zauber\\w* fantastisch\\w* wunder", "it/magic/magia magic[oa] fantastic[oa] miracolo", "pt/magic/magia mágic[oa] fantástic[oa] milagre", "ru/magic/маги\\w* волшеб\\w* чуд[оа]", "en/crown/kings? queens? crown princess throne", "en/god/gods? goddess lord almighty holy hallelujah pray prayers? praying", "en/rap/rap raps rapper rappers rapping microphone mic hip-hop hiphop", "en/pop/pop", "en/portal/portals?", "tr/portal/portal~", "en/rock/rock rockin rocking rocker rockstar metal guitarist", "en/jazz/jazz jazzy blues saxophone sax", "en/techno/techno edm dubstep electro trance dj deejay", "en/chem/chemistry chemicals? chemist chemists molecules? formulas? potions?", "es/chem/química", "fr/chem/chimie chimique", "de/chem/chemie chemisch", "it/chem/chimica", "en/angel/angels?", "en/devil/devils? devilish satan lucifer demons? !sin !sins sinners?", "en/bye/goodbye bye farewell", "en/shake/shake shaking scared afraid fear tremble earthquake", "en/crazy/crazy insane mad madness", "en/shout/scream screaming shout shouting !loud louder yell",
             "en/quiet/silence silent !quiet hush whisper", "en/drop/!fall falling fell !down drop dropped", "en/diamond/diamonds? jewels? pearls? sparkle glitter", "en/camera/picture pictures photographs? photo camera movies?", "en/world/world universe planet earth", "en/butterfly/butterfly butterflies",
             "en/smile/smile smiling smiles laugh laughing laughter happy", "en/drip/blood bleed bleeding", "en/pulse/heartbeat pulse breathe breathing doctor hospital", "en/jail/jail prison prisoner cage locked",
 
@@ -81,6 +91,8 @@ namespace MusikiLyrics
 
         static readonly string[][] Inside =
         {
+            new[] { "dice", "サイコロ", "骰子", "주사위" }, new[] { "message", "メッセージ", "短信", "메시지" }, new[] { "superman", "スーパーマン", "超人", "슈퍼맨" }, new[] { "hulk", "ハルク", "浩克", "헐크" }, new[] { "thor", "トール", "雷神", "托尔", "索爾", "토르" }, new[] { "loki", "ロキ", "洛基", "로키" }, new[] { "zeus", "ゼウス", "宙斯", "제우스" }, new[] { "ironman", "アイアンマン", "钢铁侠", "鋼鐵人", "아이언맨" }, new[] { "spider", "スパイダー", "蜘蛛", "거미" }, new[] { "batman", "バットマン", "蝙蝠", "배트맨" }, new[] { "trident", "ポセイドン", "波塞冬", "포세이돈" }, new[] { "medusa", "メデューサ", "美杜莎", "메두사" },
+            new[] { "zombie", "ゾンビ", "丧尸", "喪屍", "僵尸", "殭屍", "좀비" }, new[] { "robot", "ロボット", "机器人", "機器人", "로봇" }, new[] { "paradise", "天国", "天國", "天堂", "楽園", "천국", "낙원" }, new[] { "hell", "地獄", "地狱", "지옥" },
             new[] { "love", "愛", "爱", "恋", "사랑" }, new[] { "music", "歌", "音楽", "音乐", "노래", "음악" }, new[] { "tear", "涙", "泪", "泣", "눈물" }, new[] { "star", "星", "별빛", "하늘" }, new[] { "moon", "夜", "月光", "月亮", "お月", "달빛" },
             new[] { "kill", "殺す", "殺し", "杀死", "죽여" }, new[] { "torture", "拷問", "折磨", "고문" }, new[] { "city", "城市", "都市", "도시" }, new[] { "news", "ニュース", "新聞", "新闻", "뉴스", "신문" }, new[] { "letter", "手紙", "情书", "편지" }, new[] { "poison", "毒", "독약" }, new[] { "soul", "魂", "灵魂", "靈魂", "영혼" }, new[] { "universe", "宇宙", "銀河", "银河", "우주" }, new[] { "doom", "終末", "末日", "종말" }, new[] { "spark", "火花", "불꽃" }, new[] { "life", "人生", "인생" }, new[] { "dream", "夢", "梦", "꿈" }, new[] { "rose", "薔薇", "バラ", "玫瑰", "장미" }, new[] { "tulip", "チューリップ", "郁金香", "튤립" }, new[] { "poppy", "ひなげし", "ポピー", "罂粟", "양귀비" }, new[] { "lotus", "睡蓮", "睡莲", "蓮", "莲", "荷花", "百合", "연꽃", "백합" }, new[] { "dandelion", "たんぽぽ", "タンポポ", "蒲公英", "민들레" }, new[] { "daisy", "ひなぎく", "雛菊", "雏菊", "데이지" }, new[] { "sunflower", "ひまわり", "向日葵", "해바라기" }, new[] { "petal", "花", "桜", "꽃" }, new[] { "wave", "海", "바다" }, new[] { "rain", "雨" }, new[] { "snow", "雪", "冬" }, new[] { "wind", "風", "风", "바람" }, new[] { "fire", "炎", "火", "불꽃" }, new[] { "eye", "瞳", "眼", "눈빛" }, new[] { "sun", "太陽", "太阳", "태양" }, new[] { "kiss", "キス", "키스" }, new[] { "party", "ダンス", "춤" },
         };
@@ -97,6 +109,9 @@ namespace MusikiLyrics
             return "";
         }
 
+        static readonly System.Text.RegularExpressions.Regex NotDice = new System.Text.RegularExpressions.Regex(@"\bzar[\s,]+(?:zor|zar)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant),
+            Fall = new System.Text.RegularExpressions.Regex(@"\bdüş[\s,]+(?:yaka|peşi|önü|yola|yollara)", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
         // Which piece has which effect? The same effect does not repeat within a short time, as that strains the eyes.
         public static string[] Assign(List<LyricLine> units)
         {
@@ -106,6 +121,14 @@ namespace MusikiLyrics
             {
                 string kind = Find(units[i].Text);
                 if (kind == "fire" && i + 1 < units.Count && units[i].Text.Trim().ToLowerInvariant() == "yan" && units[i + 1].Text.Trim().ToLowerInvariant().StartsWith("yana", StringComparison.Ordinal)) kind = ""; // "yan yana" (side by side) is not burning
+                if (i + 1 < units.Count && units[i + 1].Text.Length < 12) // "iron man" and "demir adam" are written as two words
+                {
+                    string pair = (units[i].Text.Trim() + " " + units[i + 1].Text.Trim()).ToLowerInvariant();
+                    if (pair.StartsWith("iron man", StringComparison.Ordinal) || pair.StartsWith("demir adam", StringComparison.Ordinal)) kind = "ironman";
+                }
+                string around = (i > 0 ? units[i - 1].Text.Trim() : "") + " " + units[i].Text.Trim() + " " + (i + 1 < units.Count ? units[i + 1].Text.Trim() : "");
+                if (kind == "dice" && NotDice.IsMatch(around)) kind = ""; // "zar zor" (barely) and "zar zar" (weeping)
+                if (kind == "dream" && Fall.IsMatch(around)) kind = "drop"; // "düş yakamdan" (get off my back) is the verb, not a dream
                 double before;
                 if (kind.Length > 0 && last.TryGetValue(kind, out before) && units[i].Time - before < 2.5) kind = "";
                 if (kind.Length > 0) last[kind] = units[i].Time;
@@ -116,7 +139,7 @@ namespace MusikiLyrics
 
         // ---- Motion of the word itself ----
 
-        public static bool MovesWord(string kind) { return "shake crazy drop quiet shout dream smile phone break bang fly love pulse drunk wave cold doom kill torture wings".Split(' ').Contains(kind); }
+        public static bool MovesWord(string kind) { return "shake crazy drop quiet shout dream smile phone break bang fly love pulse drunk wave cold doom kill torture wings thor superman hulk".Split(' ').Contains(kind); }
 
         public static Pose PoseOf(string kind, double age, double span, double s)
         {
@@ -129,6 +152,9 @@ namespace MusikiLyrics
                     double fade = kind == "shake" ? 1 : Math.Exp(-age * 5);
                     p.X = Math.Sin(age * 71) * 0.07 * s * on * fade; p.Y = Math.Sin(age * 57 + 1) * 0.05 * s * on * fade; break;
                 case "kill": double hit = age - 0.2; if (hit > 0) { p.Y = 0.13 * s * Math.Exp(-hit * 7) * Math.Cos(hit * 26) * on; p.X = Math.Sin(hit * 70) * 0.05 * s * Math.Exp(-hit * 8) * on; } break; // jolts when the dagger hits
+                case "superman": p.Y = (0.35 * Math.Pow(1 - C(age / 0.3), 2) - 0.12 * Ease(C(age / 0.5)) + 0.06 * Math.Sin(age * 4)) * s * on; p.Turn = -2.5 * on; break; // takes off
+                case "hulk": double punch = age % 0.75 - 0.16; if (punch > 0) { p.Y = -0.1 * s * Math.Exp(-punch * 8) * Math.Cos(punch * 24) * on; p.X = Math.Sin(punch * 66) * 0.05 * s * Math.Exp(-punch * 7) * on; } break; // every punch rattles it
+                case "thor": double blow = age - 0.3; if (blow > 0) { p.Y = 0.16 * s * Math.Exp(-blow * 7) * Math.Cos(blow * 22) * on; p.Turn = 1.8 * Math.Exp(-blow * 6) * Math.Sin(blow * 30) * on; } break; // sinks under the hammer
                 case "torture": double pull = Tug(age); p.X = Math.Sin(age * 64) * 0.03 * s * pull * on; p.Turn = Math.Sin(age * 5.2) * 1.6 * pull * on; p.Size = 1 + 0.05 * pull * on; break; // trembles as the chains tighten
                 case "cold": p.X = Math.Sin(age * 60) * 0.022 * s * on; break; // shivers
                 case "doom": p.X = Math.Sin(age * 43) * 0.028 * s * on; p.Y = Math.Sin(age * 37 + 1) * 0.022 * s * on; break; // the ground shakes
@@ -172,8 +198,8 @@ namespace MusikiLyrics
             foreach (string row in new[]
             {
                 "FF5C8A love kiss petal", "E0507A drink", "FF7A30 fire bang hot", "F03A4C devil drip pulse", "FFB848 sun crown money smile angel", "FFB060 drunk bard death",
-                "FF9248 shout", "FF4F70 rose", "F272B6 tulip", "FF4B3A poppy", "F4A0D4 lotus", "EFE6C4 dandelion", "FFD65A daisy", "FFBE2E sunflower",
-                "9E90FF universe", "A8E6E4 soul", "84D93A poison", "E5484F kill", "D08A66 torture", "F4482E doom", "A9A4A0 donkey", "93D46C life", "FFB73D spark", "FFC060 candle", "F2BE4E sultan", "8CD8FF cold", "5AA8FF tear rain wave world police diamond bolt", "FF9A3C butterfly", "C4D2EE snow cloud wind fly bird wings smoke cigar fog message jail break camera speed", "EBC98A letter", "E8E2D0 news", "A6E05A chem", "FFC24A day", "7CC4FF sky", "F0D8A0 moon sleep star clock bye", "D09A6C coffee", "E4602C tea", "D070FF magic", "5CB8D0 eye", "8CD878 hope", "4FD69A phone", "FFD98A god", "F2B84B rap", "FF74B8 pop", "F2553F rock", "EDB04C jazz", "58CFFF techno", "86EE3A portal", "B9A4FF dream"
+                "FF9248 shout", "F23A56 rose", "F272B6 tulip", "FF4B3A poppy", "F4A0D4 lotus", "EFE6C4 dandelion", "FFD65A daisy", "FFBE2E sunflower",
+                "9E90FF universe", "FFC447 snap", "E8304A dice", "4DB8FF message", "A8E6E4 soul", "84D93A poison", "FFD27A paradise", "F0381E hell", "5FD8F0 robot", "7FBDFF thor", "F2B23C onering", "4A8CFF superman", "6CC04A hulk", "3FD07E loki", "FFD24A zeus", "E8443A ironman", "EE4B5E spider", "FFDB66 batman", "34C6C8 trident", "7CCB5E medusa", "8FC46A zombie", "E5484F kill", "D08A66 torture", "F4482E doom", "A9A4A0 donkey", "93D46C life", "FFB73D spark", "FFC060 candle", "F2BE4E sultan", "8CD8FF cold", "5AA8FF tear rain wave world police diamond bolt", "FF9A3C butterfly", "C4D2EE snow cloud wind fly bird wings smoke cigar fog jail break camera speed", "EBC98A letter", "E8E2D0 news", "A6E05A chem", "FFC24A day", "7CC4FF sky", "F0D8A0 moon sleep star clock bye", "D09A6C coffee", "E4602C tea", "D070FF magic", "5CB8D0 eye", "8CD878 hope", "4FD69A phone", "FFD98A god", "F2B84B rap", "FF74B8 pop", "F2553F rock", "EDB04C jazz", "58CFFF techno", "86EE3A portal", "B9A4FF dream"
             })
             {
                 string[] p = row.Split(' ');
@@ -311,6 +337,8 @@ namespace MusikiLyrics
         {
             if (alpha > 0.02) dc.DrawGeometry(Paint(light, dark, alpha), null, g);
         }
+        // How different two colors look, 0 to 765.
+        internal static int Apart(int a, int b) { return Math.Abs((a >> 16 & 255) - (b >> 16 & 255)) + Math.Abs((a >> 8 & 255) - (b >> 8 & 255)) + Math.Abs((a & 255) - (b & 255)); }
         internal static int Mix(int a, int b, double k)
         {
             Func<int, int> at = s => (int)(((a >> s) & 255) * (1 - k) + ((b >> s) & 255) * k);
@@ -441,7 +469,9 @@ namespace MusikiLyrics
                     break;
                 case "letter": Written(dc, e, w, cx, s, t, on); break;
                 case "news": Newspaper(dc, w, cx, s, t, on); break;
-                case "message": Glow(dc, cx, w.Y - s * 0.5, s * 1.5, s * 1.1, on * 0.34); Envelope(dc, cx, w.Y - s * 0.45 + Math.Sin(t * 3) * s * 0.06, s * 1.15 * Pop(t), Math.Sin(t * 2) * 4 - 5, t, on); break;
+                case "message": Chat(dc, w, cx, s, t, on); break;
+                case "snap": Snap(dc, w, cx, s, t, on); break;
+                case "dice": Dice(dc, e, w, cx, s, t, on); break;
                 case "money": Coins(dc, e, w, cx, s, t, on); break;
                 case "rose": case "tulip": case "poppy": case "dandelion": case "daisy": case "sunflower": Flowers(dc, e, w, cx, s, t, on); break;
                 case "lotus": Lotus(dc, w, cx, s, t, on); break;
@@ -704,6 +734,21 @@ namespace MusikiLyrics
                 case "sky": Sky(dc, e, w, cx, s, t, on); break;
                 case "kill": Dagger(dc, e, w, cx, s, t, on); break;
                 case "torture": Chains(dc, w, cy, s, t, on); break;
+                case "onering": OneRing(dc, e, w, cx, cy, s, t, end, on); break;
+                case "superman": Cape(dc, e, w, cx, cy, s, t, on); break;
+                case "hulk": Smash(dc, e, w, cx, cy, s, t, on); break;
+                case "thor": Hammer(dc, e, w, cx, s, t, on); break;
+                case "loki": Trickster(dc, e, w, cx, s, t, on); break;
+                case "zeus": Olympus(dc, e, w, cx, s, t, on); break;
+                case "ironman": Reactor(dc, e, w, cx, s, t, on); break;
+                case "spider": Web(dc, e, w, cx, s, t, on); break;
+                case "batman": NightSignal(dc, e, w, cx, s, t, on); break;
+                case "trident": Trident(dc, e, w, cx, s, t, on); break;
+                case "medusa": Serpents(dc, e, w, cx, s, t, on); break;
+                case "zombie": Zombie(dc, e, w, cx, s, t, on); break;
+                case "robot": Robot(dc, w, cx, s, t, on); break;
+                case "paradise": Paradise(dc, e, w, cx, s, t, on); break;
+                case "hell": Hell(dc, e, w, cx, s, t, on); break;
                 case "poison": Poison(dc, e, w, cx, s, t, end, on); break;
                 case "chem": Flask(dc, e, w, cx, s, t, on); break;
                 case "techno": Bars(dc, w, cx, s, t, on); break;
@@ -1135,21 +1180,6 @@ namespace MusikiLyrics
                 for (int i = 0; i < 6; i++) dc.DrawRectangle(Flat(soft, on), null, new Rect(i % 2 == 0 ? -0.35 : 0.02, 0.265 + i / 2 * 0.07, i == 5 ? 0.2 : 0.33, 0.03));
             });
         }
-        static void Envelope(DrawingContext dc, double x, double y, double size, double turn, double t, double on)
-        {
-            At(dc, x, y, size, turn, 1, () =>
-            {
-                double open = Ease(C((t - 0.2) / 0.4));
-                if (open > 0.5) dc.DrawGeometry(Paint(0xD8C8A8, 0xB8A480, on), null, Poly(-0.5, -0.3, 0.5, -0.3, 0, -0.3 - 0.72 * (open - 0.5)));
-                Solid(dc, new RectangleGeometry(new Rect(-0.42, -0.26 - 0.26 * open, 0.84, 0.6), 0.02, 0.02), 0xFFFFFF, 0xE0E4F0, on); // the paper coming out
-                for (int i = 0; i < 3; i++) dc.DrawLine(Line(0x8A94B0, on * 0.7 * open, 0.022), new Point(-0.32, -0.38 + i * 0.09), new Point(i == 2 ? 0.1 : 0.32, -0.38 + i * 0.09));
-                dc.DrawGeometry(Flat(Deep(0.3), on), null, Poly(-0.5, -0.3, 0, 0.1, 0.5, -0.3, 0.5, 0.34, -0.5, 0.34));
-                dc.DrawLine(Line(0xA08C64, on * 0.6, 0.018), new Point(-0.5, 0.34), new Point(-0.1, 0.03)); dc.DrawLine(Line(0xA08C64, on * 0.6, 0.018), new Point(0.5, 0.34), new Point(0.1, 0.03));
-                if (open < 0.5) dc.DrawGeometry(Flat(Deep(0.45), on), null, Poly(-0.5, -0.3, 0.5, -0.3, 0, -0.3 + 0.44 * (1 - open * 2)));
-                Solid(dc, Ball(0, 0.12, 0.085, 0.085), 0xF04858, 0x8A0C20, on); // wax seal
-            });
-        }
-
         static void Disco(DrawingContext dc, LiveEffect e, Rect w, double cx, double cy, double s, double t, double on)
         {
             double by = cy - s * 1.35, r = s * 0.42 * Pop(t);
@@ -2412,8 +2442,7 @@ namespace MusikiLyrics
             RoundPetal = Path(true, 0, 0, -0.32, -0.25, -0.55, -1, 0, -1, 0.55, -1, 0.32, -0.25, 0, 0),
             PointPetal = Path(true, 0, 0, -0.42, -0.35, -0.34, -0.7, 0, -1, 0.34, -0.7, 0.42, -0.35, 0, 0),
             TulipSide = Path(true, 0, 0.04, -0.4, 0.04, -0.46, -0.42, -0.33, -0.84, -0.18, -0.68, 0, -0.45, 0, 0.04),
-            TulipFront = Path(true, 0, 0.04, -0.33, 0, -0.32, -0.45, 0, -0.74, 0.32, -0.45, 0.33, 0, 0, 0.04),
-            RoseCurl = Path(false, -0.13, 0.02, -0.14, -0.14, 0.12, -0.17, 0.13, 0, 0.13, 0.12, -0.05, 0.13, -0.05, 0.01, -0.05, -0.06, 0.05, -0.06, 0.05, 0.01);
+            TulipFront = Path(true, 0, 0.04, -0.33, 0, -0.32, -0.45, 0, -0.74, 0.32, -0.45, 0.33, 0, 0, 0.04);
 
         static void Whorl(DrawingContext dc, Geometry petal, int n, double len, double wide, double turn, int rgb, double a, double open)
         {
@@ -2424,15 +2453,43 @@ namespace MusikiLyrics
             }
         }
 
+        // A rose seen from the side: petals wrapped around a coiled heart, the outer ones curling away as it opens. It sits on the tip of its stem.
+        static void RoseHead(DrawingContext dc, double open, double a)
+        {
+            int dark = Deep(0.42), low = Deep(0.24), light = Mix(Hue, 0xFFFFFF, 0.28), green = Mix(0x3F9A5C, Hue, 0.06);
+            Pen line = Round(Deep(0.55), a, 0.026), lip = Round(light, a, 0.045);
+            double slim = 0.62 + 0.38 * open;
+            dc.PushTransform(new MatrixTransform(slim, 0, 0, 1, 0, -0.42));
+            foreach (int side in new[] { -1, 1 }) // outer petals behind, bent outward
+            {
+                dc.PushTransform(new RotateTransform(side * (-26 + 26 * open), 0, 0.45));
+                dc.PushTransform(new ScaleTransform(side, 1));
+                dc.DrawGeometry(Flat(low, a), line, Path(true, 0, 0.48, 0.36, 0.5, 0.72, 0.2, 0.68, -0.12, 0.62, -0.24, 0.44, -0.2, 0.32, -0.06, 0.16, 0.12, 0.06, 0.3, 0, 0.48));
+                dc.DrawGeometry(null, lip, Curve(0.64, -0.12, 0.58, -0.17, 0.46, -0.14, 0.37, -0.05));
+                dc.Pop(); dc.Pop();
+            }
+            foreach (int side in new[] { -1, 1 }) // tall petals at the back of the cup
+                dc.DrawGeometry(Flat(low, a), line, Path(true, side * -0.08, 0.3, side * 0.02, -0.1, side * -0.02, -0.5, side * 0.2, -0.56, side * 0.42, -0.58, side * 0.52, -0.3, side * 0.42, 0.1, side * 0.3, 0.3, side * 0.1, 0.34, side * -0.08, 0.3));
+            dc.DrawEllipse(Flat(dark, a), null, new Point(0, -0.28), 0.36, 0.2);
+            dc.DrawGeometry(Flat(Hue, a), line, Path(true, -0.27, -0.2, -0.3, -0.42, -0.14, -0.54, 0.02, -0.53, 0.2, -0.52, 0.3, -0.38, 0.26, -0.18, 0.12, -0.04, -0.14, -0.04, -0.27, -0.2)); // the heart
+            dc.DrawGeometry(null, Round(dark, a, 0.036), Path(false, 0.02, -0.33, -0.06, -0.38, -0.1, -0.28, -0.01, -0.26, 0.12, -0.24, 0.15, -0.42, 0, -0.44, -0.2, -0.46, -0.24, -0.24, -0.08, -0.17, 0.1, -0.11, 0.24, -0.2, 0.26, -0.32));
+            dc.DrawGeometry(null, Round(light, a, 0.03), Curve(-0.17, -0.42, -0.1, -0.5, 0.06, -0.51, 0.14, -0.45));
+            dc.DrawGeometry(Flat(Hue, a), line, Path(true, 0.47, -0.27, 0.56, 0.08, 0.4, 0.47, 0, 0.49, -0.16, 0.36, -0.16, 0.12, -0.02, -0.01, 0.12, -0.14, 0.32, -0.12, 0.47, -0.27)); // front petals, one over the other
+            dc.DrawGeometry(null, lip, Curve(0.43, -0.2, 0.32, -0.09, 0.14, -0.1, 0.02, 0.02));
+            dc.DrawGeometry(Flat(Mix(Hue, 0xFFFFFF, 0.08), a), line, Path(true, -0.47, -0.27, -0.58, 0.08, -0.42, 0.48, 0, 0.49, 0.22, 0.38, 0.26, 0.2, 0.17, 0.09, 0.06, -0.08, -0.3, -0.06, -0.47, -0.27));
+            dc.DrawGeometry(null, lip, Curve(-0.43, -0.19, -0.3, -0.03, 0.02, -0.03, 0.13, 0.11));
+            dc.DrawGeometry(null, Round(low, a, 0.028), Curve(-0.34, 0.12, -0.32, 0.26, -0.22, 0.36, -0.1, 0.41));
+            foreach (int k in new[] { -1, 1, 0 }) // sepals
+                At(dc, 0, 0.45, 0.34, k * (62 - 14 * open), 1, () => dc.DrawGeometry(Flat(green, a), Round(Mix(green, 0x0C1018, 0.45), a, 0.06), Path(true, -0.16, 0, -0.2, 0.2, -0.06, 0.38, 0, 0.62, 0.06, 0.38, 0.2, 0.2, 0.16, 0, 0.1, -0.1, -0.1, -0.1, -0.16, 0)));
+            dc.Pop();
+        }
+
         static void Bloom(DrawingContext dc, string kind, double open, double t, double a)
         {
             switch (kind)
             {
                 case "rose":
-                    Whorl(dc, RoundPetal, 5, 0.58, 1.4, 0, Deep(0.3), a, open);
-                    Whorl(dc, RoundPetal, 5, 0.46, 1.4, 36, Hue, a, open);
-                    Whorl(dc, RoundPetal, 4, 0.31, 1.5, 12, Mix(Hue, 0xFFFFFF, 0.24), a, open);
-                    dc.DrawGeometry(null, Round(Deep(0.3), a, 0.045), RoseCurl);
+                    RoseHead(dc, open, a);
                     break;
                 case "poppy":
                     Whorl(dc, RoundPetal, 2, 0.58, 1.85, 90, Deep(0.24), a, open);
@@ -2483,7 +2540,15 @@ namespace MusikiLyrics
                 using (var c = stem.Open()) { c.BeginFigure(new Point(x, y), false, false); c.QuadraticBezierTo(bend, tip, true, true); }
                 stem.Freeze();
                 dc.DrawGeometry(null, Round(green, seen, s * 0.055 * size), stem);
+                bool rose = e.Kind == "rose";
+                if (rose)
+                    for (int k = 0; k < 3; k++) // thorns, left and right by turns
+                    {
+                        double q = 0.16 + 0.2 * k, r = 1 - q, px = r * r * x + 2 * q * r * bend.X + q * q * tip.X, py = r * r * y + 2 * q * r * bend.Y + q * q * tip.Y, way = k % 2 == 0 ? 1 : -1, z = s * 0.075 * size * grow;
+                        dc.DrawGeometry(Flat(green, seen), null, Poly(px, py - z * 0.7, px + way * z * 1.5, py - z * 0.75, px, py + z * 0.7));
+                    }
                 int hand = i == 0 ? -1 : i;
+                if (rose) At(dc, x - s * 0.03 * (i == 0 ? 1 : i), y - h * 0.3, s * 0.34 * size * open, -hand * Math.Sin(t * 1.8 + i + 1) * 4, -hand, () => dc.DrawGeometry(Flat(green, seen), null, Leaf)); // a second leaf on the other side
                 At(dc, x - s * 0.045 * (i == 0 ? 1 : i), y - h * 0.42, s * 0.42 * size * open, hand * Math.Sin(t * 1.8 + i) * 4, hand, () => dc.DrawGeometry(Flat(green, seen), null, Leaf));
                 At(dc, tip.X, tip.Y, s * 0.92 * size * (0.35 + 0.65 * open), i * 10 + sway * 110, 1, () => Bloom(dc, e.Kind, open, t, seen));
             }
@@ -2632,6 +2697,271 @@ namespace MusikiLyrics
             foreach (double x in new[] { -0.1, 0, 0.1 }) g = Cut(g, new RectangleGeometry(new Rect(x - 0.012, 0.29, 0.024, 0.08)));
             g.Freeze();
             return g;
+        }
+
+        // Zombie: a rotten head lolls behind the word, groaning, while hands claw their way out of the ground on both sides.
+        static void Zombie(DrawingContext dc, LiveEffect e, Rect w, double cx, double s, double t, double on)
+        {
+            int skin = Mix(Hue, 0xC8D8A8, 0.3), rot = Mix(Hue, 0x1E2C16, 0.62), dark = 0x18200F, soil = Mix(Hue, 0x2A1C12, 0.86);
+            double rise = Ease(C(t / 0.45)), loll = Math.Sin(t * 1.9) * 9 + Math.Sin(t * 5.3) * 2.5, y = w.Y + s * (0.95 - 1.1 * rise) + Math.Abs(Math.Sin(t * 1.9)) * s * 0.06;
+            Glow(dc, cx, y, w.Width / 2 + s * 1.1, s * 1.4, on * 0.36);
+            Emit(e, 5, 1.8, (i, p) => // mist creeping over the ground
+                dc.DrawEllipse(Flat(Hue, on * Fade(p) * 0.14), null, new Point(cx + (Rnd(e.Seed, i, 0) - 0.5) * (w.Width + s * 1.6) + (p - 0.5) * s * 0.6, w.Bottom - s * (0.1 + 0.25 * p)), s * (0.4 + 0.35 * p), s * 0.16));
+            At(dc, cx + Math.Sin(t * 1.9) * s * 0.1, y, s * 1.3, loll, 1, () =>
+            {
+                Pen edge = Round(rot, on, 0.04);
+                foreach (int side in new[] { -1, 1 }) dc.DrawEllipse(Flat(skin, on), edge, new Point(side * 0.42, 0.02), 0.08, 0.12); // ears
+                dc.DrawGeometry(Flat(skin, on), edge, Path(true, -0.4, 0.02, -0.42, -0.3, -0.24, -0.52, 0.02, -0.52, 0.28, -0.52, 0.42, -0.3, 0.4, 0.02, 0.39, 0.24, 0.26, 0.46, 0.02, 0.46, -0.24, 0.46, -0.38, 0.26, -0.4, 0.02));
+                foreach (double h in new[] { -0.26, -0.12, 0.05, 0.2 }) dc.DrawLine(Round(rot, on, 0.05), new Point(h, -0.47), new Point(h * 1.25 + Math.Sin(t * 4 + h * 9) * 0.02, -0.62)); // the last few hairs
+                dc.DrawEllipse(Flat(rot, on), null, new Point(-0.17, -0.1), 0.15, 0.16); // one eye wide open, the other half shut
+                dc.DrawEllipse(Flat(0xF6F3D8, on), null, new Point(-0.17, -0.1), 0.115, 0.125);
+                dc.DrawEllipse(Flat(dark, on), null, new Point(-0.17 + Math.Sin(t * 2.7) * 0.05, -0.09 + Math.Cos(t * 2.1) * 0.03), 0.035, 0.035);
+                dc.DrawEllipse(Flat(rot, on), null, new Point(0.18, -0.07), 0.12, 0.09);
+                dc.DrawEllipse(Flat(0xF6F3D8, on), null, new Point(0.18, -0.05), 0.08, 0.045);
+                dc.DrawEllipse(Flat(dark, on), null, new Point(0.18 + Math.Sin(t * 2.2 + 1) * 0.03, -0.045), 0.028, 0.028);
+                Pen thread = Round(dark, on * 0.85, 0.025); // a stitched scar on the forehead
+                dc.DrawLine(thread, new Point(0.06, -0.38), new Point(0.3, -0.27));
+                for (int k = 0; k < 3; k++) dc.DrawLine(thread, new Point(0.11 + k * 0.07, -0.41 + k * 0.032), new Point(0.09 + k * 0.07, -0.31 + k * 0.032));
+                double gape = 0.07 + 0.07 * (0.5 + 0.5 * Math.Sin(t * 3.1)); // the jaw drops with every groan
+                dc.DrawRoundedRectangle(Flat(dark, on), null, new Rect(-0.2, 0.15, 0.4, gape + 0.05), 0.06, 0.06);
+                dc.DrawRectangle(Flat(0xE4E0B8, on), null, new Rect(-0.12, 0.15, 0.07, 0.055));
+                dc.DrawRectangle(Flat(0xE4E0B8, on), null, new Rect(0.05, 0.15, 0.06, 0.045));
+                dc.DrawRectangle(Flat(0xE4E0B8, on), null, new Rect(-0.03, 0.15 + gape, 0.065, 0.05));
+            });
+            double ground = w.Bottom + s * 0.12;
+            foreach (int side in new[] { -1, 1 })
+            {
+                double up = Bounce(C((t - (side < 0 ? 0.08 : 0.22)) / 0.45)), x = cx + side * (w.Width / 2 + s * 0.6), reach = Math.Sin(t * 2.6 + side) * 7, claw = 0.5 + 0.5 * Math.Sin(t * 4.4 + side * 1.3);
+                dc.PushClip(new RectangleGeometry(new Rect(x - s * 1.2, ground - s * 2.4, s * 2.4, s * 2.4)));
+                At(dc, x, ground + s * 1.15 * (1 - up), s, -side * 10 + reach, side, () =>
+                {
+                    dc.DrawGeometry(null, Round(rot, on, 0.25), Path(false, 0, 0.1, 0.02, -0.2, 0.05, -0.4, 0, -0.62)); // the outline first, the arm over it
+                    dc.DrawGeometry(null, Round(skin, on, 0.18), Path(false, 0, 0.1, 0.02, -0.2, 0.05, -0.4, 0, -0.62));
+                    for (int pass = 0; pass < 2; pass++)
+                    {
+                        Pen finger = Round(pass == 0 ? rot : skin, on, pass == 0 ? 0.145 : 0.08);
+                        for (int f = 0; f < 4; f++)
+                        {
+                            double lean = (f - 1.5) * 0.3, px = lean * 0.36, l = 0.3 - 0.04 * Math.Abs(f - 1.5), bend = (0.09 + 0.12 * claw) * -1;
+                            dc.DrawGeometry(null, finger, Path(false, px, -0.72, px + lean * 0.3, -0.72 - l * 0.6, px + lean * 0.5, -0.74 - l, px + lean * 0.5 + bend, -0.72 - l * (1.05 - 0.3 * claw)));
+                        }
+                        dc.DrawGeometry(null, finger, Path(false, -0.08, -0.64, -0.18, -0.68, -0.24, -0.74, -0.27, -0.83));
+                        dc.DrawEllipse(Flat(pass == 0 ? rot : skin, on), null, new Point(0, -0.68), pass == 0 ? 0.205 : 0.17, pass == 0 ? 0.175 : 0.14);
+                    }
+                });
+                dc.Pop();
+                for (int k = 0; k < 5; k++) // loose soil around the arm
+                    dc.DrawEllipse(Flat(k % 2 == 0 ? soil : Mix(soil, 0x000000, 0.25), on * Soft(t / 0.2)), null, new Point(x + (k - 2) * s * 0.17, ground + s * 0.02), s * 0.15, s * (0.11 - 0.02 * Math.Abs(k - 2)));
+                for (int k = 0; k < 4; k++) // clods thrown up as the hand breaks through
+                {
+                    double p = (t - (side < 0 ? 0.08 : 0.22)) / 0.6;
+                    if (p <= 0 || p >= 1) continue;
+                    dc.DrawEllipse(Flat(soil, on * (1 - p * p)), null, new Point(x + (k - 1.5) * s * 0.45 * p, ground - s * (3.4 * p * (1 - p)) * (0.5 + 0.4 * Rnd(e.Seed, k, 5))), s * 0.05, s * 0.045);
+                }
+            }
+        }
+
+        // Robot: an old tin robot rises behind the word and talks; its shutters blink, its arms lift on both sides and snap their claws.
+        static void Robot(DrawingContext dc, Rect w, double cx, double s, double t, double on)
+        {
+            Func<double, double> hold = v => { double k = Math.Floor(v); return k + Ease(C((v - k) / 0.25)); }; // moves fast, then stands still
+            Func<double, double> spot = v => new[] { 0.0, -1, 0.6, 1, -0.4, 0 }[(int)Math.Max(0, v) % 6];
+            double beat = hold(t * 2.2), at = Math.Floor(beat), look = spot(at) + (spot(at + 1) - spot(at)) * (beat - at);
+            double rise = Ease(C(t / 0.4)), y = w.Y + s * (0.95 - 1.12 * rise);
+            int tin = Mix(Hue, 0x9FB4C4, 0.62), pale = Mix(tin, 0xFFFFFF, 0.5), shade = Mix(tin, 0x1E2A38, 0.42), dark = 0x18222E, amber = 0xFFB52E;
+            double talk = Math.Abs(Math.Sin(t * 9.5) * Math.Sin(t * 3.7 + 0.6)), lit = t * 2.2 % 1 < 0.5 ? 1 : 0.25;
+            Glow(dc, cx, y, w.Width / 2 + s * 1.1, s * 1.4, on * 0.34);
+
+            foreach (int side in new[] { -1, 1 }) // the arms: two rods with joints, lifted like a crane
+            {
+                double up = Ease(C((t - (side < 0 ? 0.05 : 0.18)) / 0.4)), wave = hold(t * 1.7 + (side < 0 ? 0 : 0.5)) % 2, nod = Math.Abs(1 - wave);
+                double snap = Math.Pow(Math.Abs(Math.Sin(t * 4.6 + side)), 0.6);
+                dc.PushClip(new RectangleGeometry(new Rect(cx + side * (w.Width / 2 + s * 0.62) - s * 1.3, w.Bottom - s * 2.6, s * 2.6, s * 2.65)));
+                At(dc, cx + side * (w.Width / 2 + s * 0.62), w.Bottom + s * (0.05 + 1.3 * (1 - up)), s, 0, side, () =>
+                {
+                    Point foot = new Point(-0.1, 0.1), elbow = new Point(0.14 + 0.05 * nod, -0.42), hand = new Point(-0.04 - 0.1 * nod, -0.86 + 0.06 * nod);
+                    foreach (var rod in new[] { new[] { foot, elbow }, new[] { elbow, hand } })
+                    {
+                        dc.DrawLine(Round(dark, on, 0.21), rod[0], rod[1]);
+                        dc.DrawLine(Round(tin, on, 0.135), rod[0], rod[1]);
+                        dc.DrawLine(Round(pale, on * 0.8, 0.035), new Point(rod[0].X - 0.025, rod[0].Y), new Point(rod[1].X - 0.025, rod[1].Y));
+                    }
+                    dc.DrawEllipse(Flat(shade, on), Round(dark, on, 0.04), elbow, 0.125, 0.125);
+                    dc.DrawEllipse(Flat(pale, on), null, elbow, 0.045, 0.045);
+                    dc.PushTransform(new TranslateTransform(hand.X, hand.Y));
+                    foreach (int jaw in new[] { -1, 1 })
+                    {
+                        dc.PushTransform(new RotateTransform(jaw * (6 + 24 * snap)));
+                        dc.PushTransform(new ScaleTransform(jaw, 1));
+                        dc.DrawGeometry(Flat(tin, on), Round(dark, on, 0.04), Path(true, 0, 0.02, 0.2, -0.02, 0.32, -0.24, 0.05, -0.46, 0.02, -0.42, 0.02, -0.38, 0.05, -0.36, 0.16, -0.26, 0.14, -0.14, 0, -0.1, 0, -0.06, 0, -0.02, 0, 0.02));
+                        dc.Pop(); dc.Pop();
+                    }
+                    dc.DrawEllipse(Flat(shade, on), Round(dark, on, 0.04), new Point(0, 0), 0.115, 0.115);
+                    dc.DrawEllipse(Flat(pale, on), null, new Point(0, 0), 0.04, 0.04);
+                    dc.Pop();
+                });
+                dc.Pop();
+            }
+
+            for (int k = 0; k < 2; k++) // the neck: short, so that the letters in front stay easy to read
+                dc.DrawRoundedRectangle(Flat(k % 2 == 0 ? shade : tin, on), Round(dark, on, s * 0.035), new Rect(cx - s * 0.26, y + s * (0.56 + k * 0.13), s * 0.52, s * 0.13), s * 0.05, s * 0.05);
+
+            At(dc, cx, y, s * 1.4, look * 6, 1, () =>
+            {
+                Pen edge = Round(dark, on, 0.035);
+                double turn = look * 0.05;
+                // Antenna on a dome, flashing.
+                dc.DrawLine(Round(dark, on, 0.05), new Point(0, -0.46), new Point(-look * 0.06, -0.72));
+                dc.DrawEllipse(Flat(0xFF5A3C, on * 0.35 * lit), null, new Point(-look * 0.06, -0.76), 0.15, 0.15);
+                dc.DrawEllipse(Flat(lit > 0.5 ? 0xFF5A3C : 0x8A3428, on), edge, new Point(-look * 0.06, -0.76), 0.065, 0.065);
+                dc.DrawGeometry(Flat(shade, on), edge, Path(true, -0.24, -0.38, -0.24, -0.58, 0.24, -0.58, 0.24, -0.38, 0.1, -0.38, -0.1, -0.38, -0.24, -0.38));
+                foreach (int side in new[] { -1, 1 }) // big bolts for ears
+                {
+                    dc.DrawRoundedRectangle(Flat(shade, on), edge, new Rect(side * 0.53 - 0.06, -0.17, 0.12, 0.28), 0.03, 0.03);
+                    dc.DrawRoundedRectangle(Flat(tin, on), edge, new Rect(side * 0.62 - 0.045, -0.12, 0.09, 0.18), 0.03, 0.03);
+                }
+                // The jaw hangs below the head and moves as it talks.
+                double low = 0.05 * talk + 0.01;
+                dc.DrawRoundedRectangle(Flat(dark, on), null, new Rect(-0.36, 0.05, 0.72, 0.22 + low), 0.05, 0.05);
+                dc.DrawRoundedRectangle(Flat(shade, on), edge, new Rect(-0.38, 0.2 + low, 0.76, 0.2), 0.08, 0.08);
+                dc.DrawRoundedRectangle(Flat(tin, on), edge, new Rect(-0.5, -0.42, 1.0, 0.57), 0.13, 0.13);
+                dc.DrawRoundedRectangle(Flat(pale, on * 0.55), null, new Rect(-0.43, -0.385, 0.86, 0.07), 0.035, 0.035); // light on the metal
+                for (int k = 0; k < 6; k++) // teeth of the grille, glowing with the voice
+                    dc.DrawRoundedRectangle(Flat(Mix(shade, amber, 0.25 + 0.75 * talk), on), null, new Rect(-0.29 + k * 0.1 + turn * 0.5, 0.26 + low, 0.06, 0.085), 0.015, 0.015);
+                foreach (int side in new[] { -1, 1 }) foreach (double ry in new[] { -0.27, 0.07 }) dc.DrawEllipse(Flat(shade, on), null, new Point(side * 0.445, ry), 0.026, 0.026); // rivets
+                double shut = t % 1.5 > 1.36 ? 1 : 0;
+                foreach (int side in new[] { -1, 1 }) // lens eyes with metal shutters; one is a little larger
+                {
+                    double x = side * 0.2 + turn, ey = -0.11, r = side < 0 ? 0.16 : 0.135;
+                    dc.DrawEllipse(Flat(dark, on), null, new Point(x, ey), r + 0.035, r + 0.035);
+                    dc.DrawEllipse(Flat(amber, on), null, new Point(x, ey), r, r);
+                    dc.DrawEllipse(Flat(Mix(amber, 0xFFFFFF, 0.65), on), null, new Point(x + look * 0.045, ey), r * 0.62, r * 0.62);
+                    dc.DrawEllipse(Flat(dark, on), null, new Point(x + look * 0.06, ey), r * 0.3, r * 0.3);
+                    dc.DrawEllipse(Flat(0xFFFFFF, on), null, new Point(x + look * 0.05 - r * 0.3, ey - r * 0.35), r * 0.15, r * 0.15);
+                    double lid = r * (shut > 0 ? 2 : 0.45 + 0.2 * Math.Max(0, side * look));
+                    dc.PushClip(Ball(x, ey, r + 0.01, r + 0.01));
+                    dc.DrawRectangle(Flat(shade, on), Round(dark, on, 0.03), new Rect(x - r * 1.3, ey - r * 1.3, r * 2.6, lid + r * 0.3));
+                    dc.Pop();
+                }
+            });
+        }
+        // Paradise: two golden gates open above the clouds and light pours out from between them.
+        static void Paradise(DrawingContext dc, LiveEffect e, Rect w, double cx, double s, double t, double on)
+        {
+            double come = Ease(C(t / 0.3)), open = Ease(C((t - 0.15) / 0.75)), foot = w.Y + s * 0.34, tall = s * 1.5 * (0.7 + 0.3 * come), wide = s * 0.78;
+            Glow(dc, cx, foot - tall * 0.5, s * (1.2 + 0.9 * open), s * (1.1 + 0.4 * open), on * (0.3 + 0.35 * open));
+            Glow(dc, cx, w.Bottom - s * 0.4, w.Width / 2 + s * 0.9, s * 0.8, on * 0.25 * open);
+            for (int i = 0; i < 9; i++) // rays turning slowly behind the gates
+            {
+                double a = (-90 + (i - 4) * 21 + Math.Sin(t * 0.8 + i) * 3) * Math.PI / 180, far = s * (1.75 + 0.35 * Math.Sin(t * 1.9 + i * 2.1)) * open, y = foot - s * 0.45;
+                if (far < 1) continue;
+                double dx = Math.Cos(a), dy = Math.Sin(a) * 0.82, half = s * 0.11;
+                dc.DrawGeometry(Flat(Mix(Hue, 0xFFFFFF, 0.5), on * open * 0.2), null, Path(true, cx, y, cx + dx * far - dy * half, y + dy * far + dx * half, cx + dx * far + dy * half, y + dy * far - dx * half));
+            }
+            int gold = Hue, dark = Mix(Hue, 0x6A3E08, 0.45);
+            foreach (int side in new[] { -1, 1 })
+            {
+                dc.PushTransform(new MatrixTransform(-side * (1 - 0.68 * open), side * 0.1 * open, 0, 1, cx + side * wide, foot)); // hinged at the outer post; x runs from the hinge to the middle
+                Pen bar = Round(gold, on * come, s * 0.045), frame = Round(gold, on * come, s * 0.075);
+                Func<double, double> top = x => -tall * (0.62 + 0.3 * Math.Sin(x / wide * Math.PI / 2));
+                for (int k = 1; k < 5; k++)
+                {
+                    double x = wide * k / 5;
+                    dc.DrawLine(bar, new Point(x, 0), new Point(x, top(x) - s * 0.09));
+                    dc.DrawEllipse(Flat(Mix(gold, 0xFFFFFF, 0.5), on * come), null, new Point(x, top(x) - s * 0.12), s * 0.045, s * 0.065);
+                }
+                var arch = new StreamGeometry();
+                using (var c = arch.Open())
+                {
+                    c.BeginFigure(new Point(0, 0), false, true);
+                    for (int k = 0; k <= 12; k++) c.LineTo(new Point(wide * k / 12, top(wide * k / 12)), true, true);
+                    c.LineTo(new Point(wide, 0), true, true);
+                }
+                arch.Freeze();
+                dc.DrawGeometry(null, frame, arch);
+                dc.DrawLine(bar, new Point(0, -tall * 0.34), new Point(wide, -tall * 0.34));
+                dc.DrawEllipse(null, bar, new Point(wide * 0.5, -tall * 0.34), s * 0.13, s * 0.13);
+                dc.Pop();
+                double post = cx + side * (wide + s * 0.05);
+                dc.DrawRectangle(Flat(dark, on * come), null, new Rect(post - s * 0.055, foot - tall * 0.74, s * 0.11, tall * 0.74));
+                dc.DrawEllipse(Flat(gold, on * come), null, new Point(post, foot - tall * 0.78), s * 0.095, s * 0.095);
+            }
+            double reach = Math.Max(w.Width / 2 + s * 0.3, s * 1.35);
+            int n = Math.Max(5, (int)Math.Round(reach * 2 / (s * 0.6)));
+            for (int row = 0; row < 2; row++) // clouds hide the foot of the gates
+                for (int i = 0; i < n - row; i++)
+                {
+                    double u = (i + row * 0.5) / (n - 1.0) * 2 - 1, x = cx + u * reach + Math.Sin(t * 0.7 + i * 1.7 + row) * s * 0.07;
+                    Puff(dc, x, foot + s * (0.02 + 0.12 * row + 0.05 * Math.Sin(t * 1.1 + i)), s * (0.95 - 0.25 * Math.Abs(u)) * (0.6 + 0.4 * come), Mix(Hue, 0xFFFFFF, row == 0 ? 0.62 : 0.88), on * come * (row == 0 ? 0.75 : 0.9));
+                }
+            Emit(e, 7, 1.6, (i, p) => // specks of light rising out of the gates
+                Glint(dc, cx + (Rnd(e.Seed, i, 0) - 0.5) * s * (0.8 + 2.2 * p), foot - s * (0.3 + 1.5 * p), s * (0.07 + 0.06 * Rnd(e.Seed, i, 1)), Fade(p) * on * open));
+        }
+
+        // Hell: the word is caught in a burning maw; ember eyes open above it and fangs close in from both sides.
+        static void Hell(DrawingContext dc, LiveEffect e, Rect w, double cx, double s, double t, double on)
+        {
+            double wake = Ease(C(t / 0.35)), flick = 0.85 + 0.15 * Math.Sin(t * 12) * Math.Sin(t * 7.1), chew = 0.5 + 0.5 * Math.Sin(t * 4.2);
+            double reach = w.Width / 2 + s * 0.55, up = w.Y - s * 0.02, low = w.Bottom + s * 0.02;
+            Glow(dc, cx, (up + low) / 2, reach + s * 1.1, s * 1.9, on * wake * 0.5 * flick);
+            int ember = Mix(Hue, 0xFFC040, 0.6), coal = Mix(Hue, 0x180404, 0.72);
+            foreach (int side in new[] { -1, 1 }) // tall flames licking up at the corners of the mouth
+                for (int k = 0; k < 3; k++)
+                {
+                    double x = cx + side * (reach - s * 0.12 + k * s * 0.2), h = s * (1.5 - 0.38 * k) * wake * (0.82 + 0.18 * Math.Sin(t * (7 + k) + k * 2 + side)), lean = Math.Sin(t * 5.1 + k * 1.7 + side) * s * 0.14, b = s * 0.17;
+                    for (int layer = 0; layer < 2; layer++)
+                    {
+                        double q = layer == 0 ? 1 : 0.55;
+                        var g = new StreamGeometry();
+                        using (var c = g.Open())
+                        {
+                            c.BeginFigure(new Point(x, low + s * 0.16), true, true);
+                            c.BezierTo(new Point(x - b * 2 * q, low), new Point(x - b * q - lean * 0.6, low - h * q * 0.55), new Point(x + lean * q, low - h * q), true, true);
+                            c.BezierTo(new Point(x + b * q - lean * 0.6, low - h * q * 0.6), new Point(x + b * 2 * q, low), new Point(x, low + s * 0.16), true, true);
+                        }
+                        g.Freeze();
+                        dc.DrawGeometry(Flat(layer == 0 ? Hue : ember, on * wake * (layer == 0 ? 0.85 : 0.95)), null, g);
+                    }
+                }
+            int n = Math.Max(5, (int)Math.Round(reach * 2 / (s * 0.42)));
+            for (int jaw = -1; jaw <= 1; jaw += 2) // -1: upper row, 1: lower row
+            {
+                double gum = (jaw < 0 ? up : low) + jaw * s * (0.42 * (1 - wake) + 0.07 * chew);
+                var row = new StreamGeometry();
+                using (var c = row.Open())
+                {
+                    c.BeginFigure(new Point(cx - reach, gum - jaw * s * 0.05), true, true);
+                    for (int i = 0; i < n; i++)
+                    {
+                        double x0 = cx - reach + reach * 2 * i / n, x1 = cx - reach + reach * 2 * (i + 1) / n, u = (i + 0.5) / n * 2 - 1;
+                        double fang = s * (0.2 + 0.1 * Rnd(e.Seed, i, jaw + 1) + (Math.Abs(Math.Abs(u) - 0.72) < 1.0 / n ? 0.24 : 0));
+                        c.LineTo(new Point((x0 + x1) / 2, gum - jaw * fang), true, true);
+                        c.LineTo(new Point(x1, gum), true, true);
+                    }
+                    c.BezierTo(new Point(cx + reach * 0.6, gum + jaw * s * 0.3), new Point(cx - reach * 0.6, gum + jaw * s * 0.3), new Point(cx - reach, gum - jaw * s * 0.05), true, true);
+                }
+                row.Freeze();
+                dc.DrawGeometry(Flat(coal, on * wake), Round(Hue, on * wake * flick, s * 0.05), row);
+            }
+            double lid = Soft((t - 0.12) / 0.3) * (Math.Sin(t * 1.9 + 1) > 0.985 ? 0.15 : 1), apart = Math.Min(s * 0.95, Math.Max(s * 0.55, w.Width * 0.24));
+            foreach (int side in new[] { -1, 1 })
+                At(dc, cx + side * apart, up - s * 0.62, s * 0.62, side * 16, side, () =>
+                {
+                    double o = Math.Max(0.02, lid);
+                    var eye = new StreamGeometry(); // slanted and angry, narrow toward the middle
+                    using (var c = eye.Open())
+                    {
+                        c.BeginFigure(new Point(-0.5, 0.12), true, true);
+                        c.BezierTo(new Point(-0.2, -0.1 * o), new Point(0.2, -0.34 * o), new Point(0.52, -0.22 * o), true, true);
+                        c.BezierTo(new Point(0.42, 0.18 * o), new Point(0, 0.34 * o), new Point(-0.5, 0.12), true, true);
+                    }
+                    eye.Freeze();
+                    dc.DrawGeometry(Flat(ember, on * wake), Round(Hue, on * wake * flick, 0.08), eye);
+                    dc.PushClip(eye);
+                    dc.DrawEllipse(Flat(0x1A0402, on * wake), null, new Point(0.06 + Math.Sin(t * 1.6) * 0.08 * side, 0), 0.055, 0.3);
+                    dc.Pop();
+                });
+            Emit(e, 14, 1.2, (i, p) => Dot(dc, cx + (Rnd(e.Seed, i, 0) - 0.5) * (2 * reach + s * 0.6) + Math.Sin(p * 8 + i) * s * 0.12, low - p * 2.5 * s, s * (0.022 + 0.026 * Rnd(e.Seed, i, 2)) * (1 - 0.5 * p), ember, Fade(p) * on * 0.9));
         }
 
         // Poison: sticky drops run down from the letters; a skull rises from the fumes and rattles its jaw.

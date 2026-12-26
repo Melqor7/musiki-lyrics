@@ -6,6 +6,44 @@ using System.Windows.Media;
 
 namespace MusikiLyrics
 {
+    // What changes at random with every word; each can be turned on by itself.
+    public static class Chance
+    {
+        public const int Font = 1, Size = 2, Flow = 4, Color = 8, Rim = 16, RimColor = 32, All = 63, Turn = 64; // Turn: part of the motion; which lines come around a corner
+        public static int Set; // one bit each
+        public static bool Has(int what) { return (Set & what) != 0; }
+
+        public static readonly double[] Sizes = { 1, 0.82, 1.2, 0.9, 1.1 };
+        // Outlines that stay readable, alone or together.
+        public static readonly int[] Rims = { 1 << Outline.Line, 1 << Outline.Hollow, 1 << Outline.Neon, 1 << Outline.Solid, 1 << Outline.Echo, 1 << Outline.Marker, 1 << Outline.Line | 1 << Outline.Echo, 1 << Outline.Hollow | 1 << Outline.Solid };
+        // The first ones bend a single word; the last two also place the words, so they are only for word by word.
+        public static readonly int[] Flows = { MusikiLyrics.Flows.Straight, MusikiLyrics.Flows.Wave, MusikiLyrics.Flows.Arc, MusikiLyrics.Flows.Hop, MusikiLyrics.Flows.Hill, MusikiLyrics.Flows.Lens, MusikiLyrics.Flows.Float, MusikiLyrics.Flows.Elastic, MusikiLyrics.Flows.Drum, MusikiLyrics.Flows.Depth };
+        public const int Shapes = 8;
+    }
+
+    // Random choices for the words of a song. A word always gets the same ones, so seeking does not change them,
+    // and never the same one as the word before it.
+    public class Dice
+    {
+        string song;
+        readonly Dictionary<int, List<int>> rolled = new Dictionary<int, List<int>>();
+        readonly Dictionary<int, Random> hands = new Dictionary<int, Random>();
+
+        public int Roll(string of, int what, int k, int count)
+        {
+            if (of != song) { song = of; rolled.Clear(); hands.Clear(); }
+            int key = what * 100 + count;
+            List<int> list;
+            if (!rolled.TryGetValue(key, out list))
+            {
+                rolled[key] = list = new List<int>();
+                hands[key] = new Random(Moves.Pick(of, 1000003) ^ key * 7919);
+            }
+            while (list.Count <= k) list.Add(list.Count == 0 ? hands[key].Next(count) : (list[list.Count - 1] + 1 + hands[key].Next(count - 1)) % count);
+            return list[Math.Max(0, k)];
+        }
+    }
+
     // Outlines of the letters: work with every flow, and several can be chosen at once.
     public static class Outline
     {
@@ -14,7 +52,6 @@ namespace MusikiLyrics
         public static double Thick = 1;
         public static bool Any { get { return Set != 0; } }
         public static bool Has(int kind) { return (Set >> kind & 1) != 0; }
-        public static bool Follows { get { return Has(Echo) || Has(Marker); } } // advances as the word is sung
 
         // Automatic color: if the word has its own color (a word with an effect), the outline takes a shade of it; each kind gets its own shade so that they stay distinct when combined.
         // word: sung color of the word.
@@ -111,7 +148,7 @@ namespace MusikiLyrics
         readonly int style;       // chosen outlines, one bit each
         readonly bool top;        // the colored copy on top: the outline belongs to the one below
         readonly Brush[] rims;    // color of each outline
-        readonly double thick = Outline.Thick;
+        readonly double thick;
         double part, open;        // sung fraction of the word; how far the echo is open
         readonly BitmapCache kept; // image kept while the text is still
         int calm;                 // how many checks the shape has stayed unchanged
@@ -152,7 +189,9 @@ namespace MusikiLyrics
             dc.DrawGeometry(rim, round, band);
         }
 
-        bool Is(int kind) { return (style >> kind & 1) != 0; }
+        public bool Outlined { get { return style != 0; } }
+        public bool Follows { get { return Is(Outline.Echo) || Is(Outline.Marker); } } // advances as the word is sung
+        public bool Is(int kind) { return (style >> kind & 1) != 0; }
 
         readonly Dictionary<double, Pen> pens = new Dictionary<double, Pen>();
 
@@ -219,8 +258,9 @@ namespace MusikiLyrics
             return p;
         }
 
-        public BentText(string text, FontFamily font, double size, Brush fill, bool shadow, double sharp, int style = 0, Brush[] rims = null, bool top = false)
+        public BentText(string text, FontFamily font, double size, Brush fill, bool shadow, double sharp, int style = 0, Brush[] rims = null, bool top = false, double thick = -1)
         {
+            this.thick = thick = thick < 0 ? Outline.Thick : thick;
             this.style = style; this.rims = rims; this.top = top;
             bool plain = (style & ~(1 << Outline.Line)) == 0;
             double more = Is(Outline.Line) ? size * 0.1 * thick : 0; // start the shadow outside the line

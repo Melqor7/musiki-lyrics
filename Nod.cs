@@ -169,7 +169,13 @@ namespace MusikiLyrics
 
         // An invisible surface, so that the gaps between the characters can be clicked too.
         protected override void OnRender(DrawingContext dc) { dc.DrawRectangle(Surface, null, new Rect(0, 0, Width, Height)); }
-        static readonly Brush Surface = new SolidColorBrush(Color.FromArgb(1, 0, 0, 0));
+        static readonly Brush Surface = MakeSurface();
+        static Brush MakeSurface()
+        {
+            var b = new SolidColorBrush(Color.FromArgb(1, 0, 0, 0));
+            b.Freeze(); // Warm may create it on its own thread; only frozen objects can be shared between threads
+            return b;
+        }
 
         protected override int VisualChildrenCount { get { return 2; } }
         protected override Visual GetVisualChild(int i) { return i == 0 ? air : face; }

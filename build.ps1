@@ -13,6 +13,6 @@ $refs = @(
     "/out:$PSScriptRoot\Musiki-Lyrics.exe" $refs `
     "/win32icon:$PSScriptRoot\icon.ico" "/resource:$PSScriptRoot\icon.ico,icon.ico" `
     "/resource:$PSScriptRoot\Settings.xaml,Settings.xaml" `
-    "$PSScriptRoot\App.cs" "$PSScriptRoot\Settings.cs" "$PSScriptRoot\Mini.cs" "$PSScriptRoot\Pick.cs" "$PSScriptRoot\Ask.cs" "$PSScriptRoot\OpenWindows.cs" "$PSScriptRoot\Clock.cs" "$PSScriptRoot\Moves.cs" "$PSScriptRoot\Flow.cs" "$PSScriptRoot\Colors.cs" "$PSScriptRoot\Effects.cs" "$PSScriptRoot\Cities.cs" "$PSScriptRoot\Media.cs" "$PSScriptRoot\Lyrics.cs" "$PSScriptRoot\Red.cs" "$PSScriptRoot\Ear.cs" "$PSScriptRoot\Nod.cs" "$PSScriptRoot\Faces.cs" "$PSScriptRoot\Scene.cs" "$PSScriptRoot\Lang.cs"
+    "$PSScriptRoot\App.cs" "$PSScriptRoot\Settings.cs" "$PSScriptRoot\Mini.cs" "$PSScriptRoot\Pick.cs" "$PSScriptRoot\Ask.cs" "$PSScriptRoot\OpenWindows.cs" "$PSScriptRoot\Clock.cs" "$PSScriptRoot\Moves.cs" "$PSScriptRoot\Flow.cs" "$PSScriptRoot\Colors.cs" "$PSScriptRoot\Effects.cs" "$PSScriptRoot\Cities.cs", "$PSScriptRoot\Heroes.cs" "$PSScriptRoot\Dice.cs" "$PSScriptRoot\Media.cs" "$PSScriptRoot\Lyrics.cs" "$PSScriptRoot\Red.cs" "$PSScriptRoot\Ear.cs" "$PSScriptRoot\Nod.cs" "$PSScriptRoot\Faces.cs" "$PSScriptRoot\Scene.cs" "$PSScriptRoot\Lang.cs"
 if ($LASTEXITCODE -ne 0) { throw "Build failed ($LASTEXITCODE)" }
 Write-Output "OK: $PSScriptRoot\Musiki-Lyrics.exe"

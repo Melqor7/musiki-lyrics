@@ -65,6 +65,8 @@ namespace MusikiLyrics
         public static int Count { get { return main.Length; } }
         public static string NameOf(int i) { return i == ArchivoBlack ? "Archivo Black" : main[i].Name.Replace(" 18pt", ""); }
         const int ArchivoBlack = 19;
+        // Fine strokes: a thick outline would fill the letters.
+        public static bool Thin(int i) { return main[i].Here && Array.IndexOf(new[] { "Caveat", "DancingScript", "GreatVibes", "CormorantGaramond", "KaushanScript", "Lobster", "Pacifico" }, main[i].Folder) >= 0; }
         public static double Size(int i) { return main[i].Here ? main[i].Size : 1; }
         static string Root { get { return Path.Combine(Path.GetDirectoryName(typeof(Faces).Assembly.Location), "fonts"); } }
 
@@ -85,10 +87,12 @@ namespace MusikiLyrics
         public static FontFamily Alone(Face f) { return new FontFamily(f.Here ? f.Target + ", " + Usual : Usual); }
         public static FontFamily Alone(int i) { return Alone(main[i]); }
 
-        public static FontFamily Of(int i)
+        // spin: which font the other scripts take, for random fonts; -1: the chosen ones.
+        public static FontFamily Of(int i, int spin = -1)
         {
             FontFamily f;
-            if (made.TryGetValue(i, out f)) return f;
+            int key = i + (spin + 1) * 1000;
+            if (made.TryGetValue(key, out f)) return f;
             FontFamily own = Alone(i);
             f = new FontFamily { LineSpacing = own.LineSpacing, Baseline = own.Baseline };
             f.FamilyNames[XmlLanguage.GetLanguage("en-us")] = "Sozler";
@@ -96,12 +100,12 @@ namespace MusikiLyrics
             foreach (Script s in scripts)
             {
                 string range = s.Key == han ? (s.Range.Length > 0 ? s.Range + ", " : "") + "2E80-2FDF, 3000-303F, 3400-4DBF, 4E00-9FFF, F900-FAFF" : s.Range;
-                Face pick = s.Fonts[s.Picked];
+                Face pick = s.Fonts[spin < 0 ? s.Picked : spin % s.Fonts.Length];
                 if (range.Length == 0 || !pick.Here) continue;
                 f.FamilyMaps.Add(new FontFamilyMap { Unicode = range.Replace(" ", ""), Target = pick.Target + ", " + Usual, Scale = pick.Size * back });
             }
             f.FamilyMaps.Add(new FontFamilyMap { Target = own.Source });
-            return made[i] = f;
+            return made[key] = f;
         }
 
         public static void Touch() { made.Clear(); Stamp++; }

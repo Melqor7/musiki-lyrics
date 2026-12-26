@@ -171,6 +171,17 @@ namespace MusikiLyrics
             }
         }
 
+        // Colors around the wheel that can be read on the scene: light ones for light text, dark ones for dark text.
+        public const int Hues = 12;
+        public static int Hue(int i)
+        {
+            double h = 360.0 * i / Hues, s = 0.72, v = 0.66;
+            int c;
+            if (Light(Rest) < 0.35) { do { c = FromHsv(h, 0.85, v); v -= 0.03; } while (Light(c) > 0.32 && v > 0.2); return c; }
+            do { c = FromHsv(h, s, 1); s -= 0.03; } while (Light(c) < 0.55 && s > 0.1);
+            return c;
+        }
+
         public static double Light(int c) { return (0.3 * (c >> 16 & 255) + 0.59 * (c >> 8 & 255) + 0.11 * (c & 255)) / 255; }
         static int Rgb(double r, double g, double b) { return (int)Math.Round(r) << 16 | (int)Math.Round(g) << 8 | (int)Math.Round(b); }
 

@@ -1,7 +1,7 @@
 ﻿# Builds the program and packs what is needed to run it into dist\Musiki-Lyrics-<version>.zip.
 $ErrorActionPreference = 'Stop'
 & "$PSScriptRoot\build.ps1"
-$version = (Get-Item "$PSScriptRoot\Musiki-Lyrics.exe").VersionInfo.FileVersion -replace '(\.0)+$', '.0'
+$version = ([version](Get-Item "$PSScriptRoot\Musiki-Lyrics.exe").VersionInfo.FileVersion).ToString(2)
 $dist = "$PSScriptRoot\dist"
 New-Item -ItemType Directory -Force $dist | Out-Null
 $zip = "$dist\Musiki-Lyrics-$version.zip"

@@ -98,7 +98,17 @@ namespace MusikiLyrics
             foreach (System.Windows.Controls.Primitives.ToggleButton b in Get<WrapPanel>("Rims").Children)
             {
                 int kind = int.Parse((string)b.Tag, CultureInfo.InvariantCulture);
-                b.Click += delegate { lyrics.SetOutline(kind == Outline.None ? 0 : Outline.Set ^ 1 << kind, Outline.Thick); Sync(); }; // several can be chosen together
+                b.Click += delegate
+                {
+                    int was = Chance.Has(Chance.Rim) ? 0 : Outline.Set; // choosing by hand ends the random outlines
+                    Chance.Set &= ~Chance.Rim;
+                    lyrics.SetOutline(kind == Outline.None ? 0 : was ^ 1 << kind, Outline.Thick); Sync();
+                }; // several can be chosen together
+            }
+            foreach (System.Windows.Controls.Primitives.ToggleButton b in Get<WrapPanel>("Chances").Children)
+            {
+                int what = int.Parse((string)b.Tag, CultureInfo.InvariantCulture);
+                b.Click += delegate { lyrics.SetChance(Chance.Set ^ what); Sync(); if (what == Chance.Font && Get<Border>("FacePanel").IsVisible) ShowFaces(shownScript); };
             }
             Get<Slider>("Thick").ValueChanged += delegate { if (!syncing) { Outline.Thick = Get<Slider>("Thick").Value; thicken.Stop(); thicken.Start(); } };
             thicken.Tick += delegate { thicken.Stop(); lyrics.SetOutline(Outline.Set, Outline.Thick); };
@@ -146,20 +156,28 @@ namespace MusikiLyrics
             Get<Border>("RestSwatch").Background = Paint(Scene.Rest);
             autoStart.IsChecked = AutoStart.Enabled;
             var faceName = Get<TextBlock>("FaceName");
-            faceName.Text = Faces.NameOf(lyrics.Face);
-            faceName.FontFamily = Faces.Alone(lyrics.Face);
-            faceName.FontSize = 14 * Faces.Size(lyrics.Face);
+            bool anyFace = Chance.Has(Chance.Font);
+            faceName.Text = anyFace ? Lang.T("Rastgele") : Faces.NameOf(lyrics.Face);
+            faceName.FontFamily = anyFace ? FontFamily : Faces.Alone(lyrics.Face);
+            faceName.FontSize = anyFace ? 14 : 14 * Faces.Size(lyrics.Face);
             foreach (RadioButton b in Get<WrapPanel>("Flow").Children)
-                if ((string)b.Tag == lyrics.Flow.ToString(CultureInfo.InvariantCulture)) b.IsChecked = true;
+                b.IsChecked = !Chance.Has(Chance.Flow) && (string)b.Tag == lyrics.Flow.ToString(CultureInfo.InvariantCulture);
             foreach (System.Windows.Controls.Primitives.ToggleButton b in Get<WrapPanel>("Rims").Children)
             {
                 int kind = int.Parse((string)b.Tag, CultureInfo.InvariantCulture);
-                b.IsChecked = kind == Outline.None ? !Outline.Any : Outline.Has(kind);
+                b.IsChecked = !Chance.Has(Chance.Rim) && (kind == Outline.None ? !Outline.Any : Outline.Has(kind));
             }
             Get<Slider>("Thick").Value = Outline.Thick;
             Get<Border>("RimSwatch").Background = Paint(Outline.Color);
-            Get<Grid>("RimRow").IsEnabled = Outline.Any;
-            Get<Grid>("RimRow").Opacity = Outline.Any ? 1 : 0.4;
+            bool rimmed = Outline.Any || Chance.Has(Chance.Rim);
+            Get<Grid>("RimRow").IsEnabled = rimmed;
+            Get<Grid>("RimRow").Opacity = rimmed ? 1 : 0.4;
+            foreach (System.Windows.Controls.Primitives.ToggleButton b in Get<WrapPanel>("Chances").Children)
+            {
+                int what = int.Parse((string)b.Tag, CultureInfo.InvariantCulture);
+                b.IsChecked = Chance.Has(what);
+                if (what == Chance.RimColor) { b.IsEnabled = rimmed; b.Opacity = rimmed ? 1 : 0.4; } // there is no outline to color
+            }
             var stand = Get<Border>("Demo");
             int back = Scene.Light(Scene.Rest) < 0.35 ? 0xD8DAE2 : 0x2C4A4A; // keep both dark outlines and dark text visible
             if (backed != back) { backed = back; stand.Background = Paint(back); }
@@ -200,6 +218,7 @@ namespace MusikiLyrics
             scripts.Children.Add(b);
         }
 
+        Faces.Script shownScript;
         const double FaceHeight = 60; // the tile and the gap below it
 
         // script: null for the main fonts. The tiles appear at once and the fonts load one by one, so the screen does not freeze.
@@ -207,6 +226,7 @@ namespace MusikiLyrics
         {
             var list = Get<Panel>("FaceList");
             list.Children.Clear();
+            shownScript = script;
             int count = script == null ? Faces.Count : script.Fonts.Length, picked = script == null ? lyrics.Face : script.Picked;
             for (int i = 0; i < count; i++)
             {
@@ -218,7 +238,7 @@ namespace MusikiLyrics
                 var inside = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
                 inside.Children.Add(sample);
                 if (script != null) inside.Children.Add(new TextBlock { Text = name, FontSize = 11, Opacity = 0.65, TextTrimming = TextTrimming.CharacterEllipsis, TextAlignment = TextAlignment.Center });
-                var b = new RadioButton { Content = inside, Height = FaceHeight - 6, GroupName = "Face", IsChecked = i == picked, ToolTip = name };
+                var b = new RadioButton { Content = inside, Height = FaceHeight - 6, GroupName = "Face", IsChecked = i == picked && !Chance.Has(Chance.Font), ToolTip = name };
                 b.Checked += delegate
                 {
                     if (script == null) lyrics.SetFace(which); else lyrics.SetScriptFace(script, which);

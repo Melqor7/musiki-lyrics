@@ -8,8 +8,9 @@ Words are colored as they are sung, and many of them come with a small animation
 ## Features
 
 - **Word by word or line by line**, colored in time with the singing
-- **Over 90 word effects**, recognized in many languages: fire, rain, love, moon, letter... Naming a city such as Paris or Istanbul raises its landmark behind the word
+- **Over 100 word effects**, recognized in many languages: fire, rain, love, moon, letter, dice, Thor, Zeus... Naming a city such as Paris or Istanbul raises its landmark behind the word
 - **Lyric motions** such as wave, arc, drum, depth and corner turn, and **outlines** such as neon, echo and highlighter that can be combined
+- **Random looks**: font, size, motion, color, outline and outline color can each change with every word
 - **Colors that adapt to the wallpaper**, or your own, with an eyedropper for picking one from the screen
 - **Over 100 fonts** covering many scripts; Chinese and Japanese lines are divided into words too
 - **Musiki** `(ᴗ_ᴗ。)`, a little character that nods to the beat in instrumental parts and watches your mouse while the music is stopped; click it to annoy it, circle the mouse quickly to make it dizzy, double-click it to quit
@@ -37,7 +38,7 @@ powershell -ExecutionPolicy Bypass -File build.ps1
 ```
 
 Keep the `fonts` folder next to `Musiki-Lyrics.exe`. `pack.ps1` builds the program and puts everything needed to run it into one zip file. Settings open from the tray icon or by starting the program again.
-If the lyrics are early or late, press **Ctrl+Alt+Down** the moment a line starts to align them.
+If the lyrics are early or late, press **Ctrl+Alt+Down** the moment a line starts to align them. **Ctrl+Alt+Up** hides the lyrics and brings them back.
 
 ## Privacy
 
@@ -53,7 +54,7 @@ The code is plain C# 5 and WPF, because that is what the built-in compiler suppo
 | File | What is in it |
 | --- | --- |
 | `App.cs` | The lyrics window, the frame loop, the tray icon |
-| `Effects.cs`, `Cities.cs` | Word effects and the dictionary of words that trigger them |
+| `Effects.cs`, `Heroes.cs`, `Dice.cs`, `Cities.cs` | Word effects and the dictionary of words that trigger them |
 | `Flow.cs`, `Moves.cs` | Lyric motions, outlines, springs, the frame clock |
 | `Lyrics.cs`, `Red.cs` | Finding, matching and timing lyrics |
 | `Media.cs`, `Clock.cs` | The playing song and its position |

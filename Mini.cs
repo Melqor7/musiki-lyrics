@@ -108,7 +108,13 @@ namespace MusikiLyrics
             bar.BeginAnimation(WidthProperty, new DoubleAnimation(from, wide, TimeSpan.FromMilliseconds(240)) { EasingFunction = Smooth });
         }
 
-        static readonly CubicEase Smooth = new CubicEase { EasingMode = EasingMode.EaseOut };
+        static readonly CubicEase Smooth = MakeSmooth();
+        static CubicEase MakeSmooth()
+        {
+            var e = new CubicEase { EasingMode = EasingMode.EaseOut };
+            e.Freeze(); // see Nod.Surface
+            return e;
+        }
 
         public void Update(bool visible, string text)
         {

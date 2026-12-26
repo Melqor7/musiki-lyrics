@@ -18,7 +18,7 @@ using WF = System.Windows.Forms;
 [assembly: System.Reflection.AssemblyTitle("Musiki-Lyrics")]
 [assembly: System.Reflection.AssemblyProduct("Musiki-Lyrics")]
 [assembly: System.Reflection.AssemblyDescription("Shows the lyrics of the playing song on the desktop")]
-[assembly: System.Reflection.AssemblyVersion("1.0.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.1.0.0")]
 
 namespace MusikiLyrics
 {
@@ -221,6 +221,7 @@ namespace MusikiLyrics
                 HwndSource.FromHwnd(handle).AddHook(WndProc);
                 MakeUntouchable();
                 RegisterHotKey(handle, 1, 0x4003, 0x28); // Ctrl+Alt+Down arrow
+                RegisterHotKey(handle, 2, 0x4003, 0x26); // Ctrl+Alt+Up arrow
                 PinToDesktop();
             };
 
@@ -300,11 +301,11 @@ namespace MusikiLyrics
         // If a setting changed in the real window, brings the preview in line with it.
         void Match()
         {
-            string now = string.Join("|", new object[] { owner.FlowNow, owner.wordMode, owner.lively, owner.face, Faces.Stamp, owner.textSize, owner.area.Width, owner.hideBackground,
+            string now = string.Join("|", new object[] { Chance.Set, Chance.Has(Chance.Flow) ? 0 : owner.FlowNow, owner.wordMode, owner.lively, owner.face, Faces.Stamp, owner.textSize, owner.area.Width, owner.hideBackground,
                 Outline.Set, Outline.Own, Outline.Thick, Scene.Sung, Scene.Rest, Scene.Edge, Lang.Code });
             if (now == matched) return;
             matched = now;
-            flow = owner.FlowNow; wordMode = owner.wordMode; lively = owner.lively; face = owner.face; textSize = owner.textSize; hideBackground = owner.hideBackground;
+            flow = Chance.Has(Chance.Flow) ? Flows.Straight : owner.FlowNow; wordMode = owner.wordMode; lively = owner.lively; face = owner.face; textSize = owner.textSize; hideBackground = owner.hideBackground;
             area = owner.area;
             FontFamily = Faces.Of(face);
             Foreground = Ink();
@@ -490,13 +491,13 @@ namespace MusikiLyrics
 
         // ---- Display ----
 
-        TextBlock MakeBlock(string text, double size)
+        TextBlock MakeBlock(string text, double size, FontFamily font = null)
         {
             return new TextBlock
             {
                 Text = text,
                 FontSize = size,
-                FontFamily = FontFamily, // so that it is measured correctly even before it is on screen
+                FontFamily = font ?? FontFamily, // so that it is measured correctly even before it is on screen
                 FontWeight = FontWeights.SemiBold,
                 TextWrapping = TextWrapping.Wrap,
                 TextAlignment = TextAlignment.Center,
@@ -546,7 +547,7 @@ namespace MusikiLyrics
 
         List<LyricLine> Units(LyricsResult r)
         {
-            chorus.Clear();
+            chorus.Clear(); turns.Clear();
             var seen = new HashSet<string>();
             List<LyricLine> mains = r.Lines;
             units = new List<LyricLine>();
@@ -630,7 +631,78 @@ namespace MusikiLyrics
             return probe.DesiredSize.Width;
         }
 
-        double Fit(int line) { return FlowNow == Flows.Corner ? Math.Max(0.4, Math.Min(1, RowWidth / Math.Max(1, WidthOf(shown[line].Text)))) : 1; }
+        double Fit(int line) { return FlowNow == Flows.Corner ? Math.Max(0.4, Math.Min(1, RowWidth / Math.Max(1, LineWidth(line)))) : 1; }
+
+        double LineWidth(int line)
+        {
+            if (!Uneven) return WidthOf(shown[line].Text);
+            double sum = 0;
+            for (int k = 0; k < units.Count; k++)
+            {
+                if (units[k].Line != line) continue;
+                TextBlock probe = MakeBlock(units[k].Text, textSize * SizeOf(k), FontOf(k));
+                probe.TextWrapping = TextWrapping.NoWrap;
+                probe.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                sum += probe.DesiredSize.Width + textSize * 0.3;
+            }
+            return sum;
+        }
+
+        // ---- Random choices for each word ----
+
+        readonly Dice chance = new Dice();
+        int Roll(int what, int k, int count) { return chance.Roll(current != null ? current.Key : "", what, k, count); }
+        static bool Uneven { get { return Chance.Has(Chance.Font | Chance.Size); } } // words of a line differ in height
+        FontFamily FontOf(int k)
+        {
+            if (k < 0 || !Chance.Has(Chance.Font)) return FontFamily;
+            int i = Roll(Chance.Font, k, Faces.Count);
+            return Faces.Of(i, i);
+        }
+        double SizeOf(int k) // together with the font's own correction
+        {
+            return Faces.Size(k >= 0 && Chance.Has(Chance.Font) ? Roll(Chance.Font, k, Faces.Count) : face) * (k >= 0 && Chance.Has(Chance.Size) ? Chance.Sizes[Roll(Chance.Size, k, Chance.Sizes.Length)] : 1);
+        }
+        int RimsOf(int k) { return k >= 0 && Chance.Has(Chance.Rim) ? Chance.Rims[Roll(Chance.Rim, k, Chance.Rims.Length)] : Outline.Set; }
+        int FlowOf(int k) { return Chance.Has(Chance.Flow) && k >= 0 ? Chance.Flows[Roll(Chance.Flow, k, wordMode ? Chance.Flows.Length : Chance.Shapes)] : FlowNow; }
+
+        // With random motion some lines come around a corner. Not after a long gap, nor for lines too long for one row.
+        readonly Dictionary<int, bool> turns = new Dictionary<int, bool>();
+        bool Turning(int line)
+        {
+            if (!Chance.Has(Chance.Flow) || !lively || line < 1) return false;
+            bool yes;
+            if (turns.TryGetValue(line, out yes)) return yes;
+            yes = Roll(Chance.Turn, line, 5) < 2;
+            if (yes && wordMode)
+            {
+                int k = units.FindIndex(w => w.Line == line);
+                yes = k > 0 && Sung(k) && Sung(k - 1) && Room(k - 1) < 5;
+            }
+            else if (yes) yes = Sung(line) && Sung(line - 1) && Room(line - 1) < 8 && LineWidth(line) <= RowWidth && LineWidth(line - 1) <= RowWidth;
+            return turns[line] = yes;
+        }
+
+        // Does this line come around a corner? In the corner turn motion every line does.
+        bool CornerIn(int line) { return !Chance.Has(Chance.Flow) && FlowNow == Flows.Corner || Turning(line); }
+
+        // Word by word: the last word before a random corner and the first two after it are laid out along the corner.
+        bool AtCorner(int k)
+        {
+            if (k >= units.Count) return false;
+            int line = units[k].Line;
+            if (k + 1 < units.Count && units[k + 1].Line != line && Turning(units[k + 1].Line)) return true;
+            for (int back = 1; back <= 2 && k - back >= 0; back++) if (units[k - back].Line != line) return Turning(line);
+            return false;
+        }
+
+        public void SetChance(int set)
+        {
+            Chance.Set = set;
+            SaveSettings();
+            spots.Clear();
+            if (CanShift) Reflow();
+        }
 
         // Splits the lines again and redraws the lyrics on screen.
         void Reflow()
@@ -697,8 +769,8 @@ namespace MusikiLyrics
                 {
                     // growing and pushing happen in Stand
                     // The sung word rises slightly from the line and stays there: one glance shows where we are in the line.
-                    double near, hop = raised.TryGetValue(pair.Key, out near) ? -0.04 * textSize * near : 0, rest = FlowNow == Flows.Straight ? -0.07 * textSize * Tweens.Out(Math.Max(0, Math.Min(1, (pos - begin) / 0.7))) : 0;
-                    if (!Flows.Bends(FlowNow)) Moves.Lift(Body(pair.Value), hop + rest);
+                    double near, hop = raised.TryGetValue(pair.Key, out near) ? -0.04 * textSize * near : 0, rest = FlowOf(pair.Key) == Flows.Straight ? -0.07 * textSize * Tweens.Out(Math.Max(0, Math.Min(1, (pos - begin) / 0.7))) : 0;
+                    if (!Flows.Bends(FlowOf(pair.Key))) Moves.Lift(Body(pair.Value), hop + rest);
                 }
             }
         }
@@ -756,7 +828,7 @@ namespace MusikiLyrics
             var row = new double[n]; var grow = new double[n]; var wide = new double[n];
             FrameworkElement line = null;
             foreach (UIElement e in stage.Children) if (e.IsEnabled && e is TextBlock) line = (FrameworkElement)e;
-            bool swings = FlowNow == Flows.Corner && DateTime.UtcNow < swingEnds;
+            bool swings = CornerIn(active) && DateTime.UtcNow < swingEnds;
             if (swings)
                 foreach (FrameworkElement old in leaving.Values)
                 {
@@ -793,7 +865,7 @@ namespace MusikiLyrics
                 if (Math.Abs(body.Opacity - seen) > 0.01) body.Opacity = seen;
             }
             Sharpen(keys, pos);
-            bool pinned = FlowNow == Flows.Corner; // keep the right end in place so that it does not touch the word waiting at the corner
+            bool pinned = CornerIn(active + 1); // keep the right end in place so that it does not touch the word waiting at the corner
             for (int i = 0; i < n; i++)
             {
                 double push = 0;
@@ -831,7 +903,7 @@ namespace MusikiLyrics
         // part: which color changes. rgb: -1 means automatic.
         public void SetColor(int part, int rgb)
         {
-            if (part == SungPart) Scene.OwnFill = rgb; else if (part == RestPart) Scene.OwnText = rgb; else Outline.Own = rgb;
+            if (part == SungPart) { Scene.OwnFill = rgb; Chance.Set &= ~Chance.Color; } else if (part == RestPart) Scene.OwnText = rgb; else { Outline.Own = rgb; Chance.Set &= ~Chance.RimColor; }
             Foreground = Ink();
             Redraw();
             SaveSettings();
@@ -839,17 +911,24 @@ namespace MusikiLyrics
 
         public void SetOutline(int set, double thick)
         {
+            if (set != Outline.Set) Chance.Set &= ~Chance.Rim;
             Outline.Set = set; Outline.Thick = thick;
             Redraw();
             SaveSettings();
         }
 
+        // The unsung text of a box; null if it is not drawn from letter shapes.
+        static BentText Lower(FrameworkElement box)
+        {
+            var layers = ((Grid)((Grid)box).Children[0]).Children;
+            return layers[layers.Count - 2] as BentText;
+        }
+
         // The echo and the highlighter advance with the coloring of the word.
         static void Follow(FrameworkElement box, double shut = 0)
         {
-            var layers = ((Grid)((Grid)box).Children[0]).Children;
-            var below = layers[layers.Count - 2] as BentText;
-            if (below != null && Outline.Follows) below.Progress(((RectangleGeometry)box.Tag).Rect.Width, shut);
+            BentText below = Lower(box);
+            if (below != null && below.Follows) below.Progress(((RectangleGeometry)box.Tag).Rect.Width, shut);
         }
 
         void Redraw() // redraws the visible lyrics with the new colors
@@ -901,11 +980,17 @@ namespace MusikiLyrics
 
         // ---- Flow shape ----
 
-        int FlowNow { get { return Flows.For(flow, current != null ? current.Key : ""); } }
+        // How the words are placed. With random motion every word brings its own; a line stays straight and only its words differ.
+        int FlowNow { get { return Chance.Has(Chance.Flow) ? wordMode ? AtCorner(Math.Max(0, center)) ? Flows.Corner : FlowOf(Math.Max(0, center)) : Flows.Straight : Flows.For(flow, current != null ? current.Key : ""); } }
 
         // Horizontal distance from the middle of the word to the middle of the area.
         double Across(FrameworkElement box)
         {
+            if (wordMode && camera != null) // along the direction the camera faces
+            {
+                double turn = camera[2] * Math.PI / 180;
+                return (Place(box).X - camera[0]) * Math.Cos(turn) + (Place(box).Y - camera[1]) * Math.Sin(turn);
+            }
             if (wordMode) return Place(box).X;
             return box.TransformToAncestor(stage).Transform(new Point(box.RenderSize.Width / 2, 0)).X - stage.ActualWidth / 2;
         }
@@ -913,23 +998,23 @@ namespace MusikiLyrics
         // Bends the text along the path. Tied to the song position: stops on pause.
         void UpdateFlow()
         {
-            int kind = FlowNow;
-            bool bends = Flows.Bends(kind);
             if (lyrics == null || !lyrics.Synced || covered || !Alive) return;
             flowTick++; // checking the bend every few frames is enough; the center word and its neighbors are bent on different frames to spread the load
             double pos = Position + lyrics.Offset, half = textSize * 7, damp = 1;
             var boxes = wordMode ? strip : lineWords;
-            if (Outline.Follows && (flowTick % 2 == 0 || Outline.Has(Outline.Marker))) // the echo opens slowly; the front of the highlighter must keep up
+            if (Outline.Any || Chance.Has(Chance.Rim))
                 foreach (var pair in boxes)
                 {
+                    BentText below = Lower(pair.Value);
+                    if (below == null || !below.Follows || flowTick % 2 != 0 && !below.Is(Outline.Marker)) continue; // the echo opens slowly; the front of the highlighter must keep up
                     double begin, end = pos;
-                    bool closes = !wordMode && Outline.Has(Outline.Echo) && pair.Key < units.Count; // in line mode the echo of a finished word closes, to avoid clutter
+                    bool closes = !wordMode && below.Is(Outline.Echo) && pair.Key < units.Count; // in line mode the echo of a finished word closes, to avoid clutter
                     if (closes) Span(pair.Key, out begin, out end);
                     Follow(pair.Value, closes ? Tweens.InOut(Math.Max(0, Math.Min(1, (pos - end) / 0.4))) : 0);
                 }
             var at = new Dictionary<int, double>();
             foreach (var pair in boxes)
-                if ((bends || pair.Key < units.Count && Bent(pair.Key)) && stage.IsAncestorOf(pair.Value) && pair.Value.IsEnabled && pair.Value.ActualWidth > 0) at[pair.Key] = Across(pair.Value);
+                if ((Flows.Bends(FlowOf(pair.Key)) || pair.Key < units.Count && Bent(pair.Key)) && stage.IsAncestorOf(pair.Value) && pair.Value.IsEnabled && pair.Value.ActualWidth > 0) at[pair.Key] = Across(pair.Value);
             if (!wordMode)
             {
                 half = textSize * 4;
@@ -937,11 +1022,15 @@ namespace MusikiLyrics
                 foreach (UIElement line in stage.Children)
                     if (line.IsEnabled && line.RenderSize.Height > textSize * 2.2) damp = 0.6; // keep stacked rows from touching
             }
-            if (!wordMode && kind == Flows.Elastic) damp *= 0.3; // words sit close together in a line; do not touch the neighbor
-            if (!bends) kind = wordMode || !lively ? Flows.Swell : Flows.Ripple;
+            double calm = damp;
             foreach (var a in at)
             {
                 FrameworkElement box = boxes[a.Key];
+                int kind = FlowOf(a.Key);
+                bool bends = Flows.Bends(kind);
+                damp = !wordMode && Chance.Has(Chance.Flow) ? calm * 0.6 : calm; // neighbors do not share a path: keep them closer to the line
+                if (!wordMode && kind == Flows.Elastic) damp *= 0.3; // words sit close together in a line; do not touch the neighbor
+                if (!bends) kind = wordMode || !lively ? Flows.Swell : Flows.Ripple;
                 var layers = ((Grid)((Grid)box).Children[0]).Children;
                 var below = layers[layers.Count - 2] as BentText;
                 if (below == null) continue;
@@ -963,7 +1052,7 @@ namespace MusikiLyrics
                     if (Math.Abs(off) - TextWidth(box) / 2 < textSize * 0.2) pen = Math.Max(pen, 1); // draw often while under the crest
                 }
                 // Outlined text is expensive to draw: the sung word is bent on every frame, waiting ones rarely. Rising and falling still happen on every frame.
-                int every = pen > 0 ? 1 : !Outline.Any ? 2 : Outline.Has(Outline.Neon) || Outline.Has(Outline.Solid) ? 4 : 3;
+                int every = pen > 0 ? 1 : !below.Outlined ? 2 : below.Is(Outline.Neon) || below.Is(Outline.Solid) ? 4 : 3;
                 if ((flowTick + Math.Abs(a.Key - (wordMode ? center : 0))) % every == 0) below.Bend(kind, a.Value, scale, half, pos, pen, damp, w > 0 ? (BentText)((Border)layers[layers.Count - 1]).Child : null, top);
                 if (bends) Moves.Lift(Body(box), Flows.Y(kind, a.Value, textSize, half, pos) * damp / scale);
             }
@@ -1000,7 +1089,7 @@ namespace MusikiLyrics
                     if (pos < begin || (pos > end && spots.ContainsKey(k))) continue;
                     Size size = pair.Value.RenderSize;
                     if (size.Width > 20 && size.Height > 30) // 10: room for the shadow, 5: line spacing
-                        spots[k] = camera != null || !wordMode && FlowNow == Flows.Corner ? Upright(pair.Value, size) : pair.Value.TransformToAncestor(viewport).TransformBounds(new Rect(10, 15 + Moves.Lifted(Body(pair.Value)), size.Width - 20, size.Height - 30));
+                        spots[k] = camera != null || !wordMode && CornerIn(active) ? Upright(pair.Value, size) : pair.Value.TransformToAncestor(viewport).TransformBounds(new Rect(10, 15 + Moves.Lifted(Body(pair.Value)), size.Width - 20, size.Height - 30));
                 }
                 foreach (int k in new List<int>(spots.Keys))
                 {
@@ -1015,7 +1104,7 @@ namespace MusikiLyrics
                         spots[k] = Upright(old, old.RenderSize);
                         seen = gone.Opacity;
                     }
-                    live.Add(new LiveEffect { Kind = kinds[k], Text = units[k].Text, Font = FontFamily, Word = spots[k], Age = pos - begin, Span = end - begin, Seed = k % 97, Seen = seen });
+                    live.Add(new LiveEffect { Kind = kinds[k], Text = units[k].Text, Font = FontOf(k), Word = spots[k], Age = pos - begin, Span = end - begin, Seed = k % 97, Seen = seen });
                 }
             }
             behind.Show(live, textSize);
@@ -1301,6 +1390,23 @@ namespace MusikiLyrics
             };
         }
 
+        // The words of a line side by side, each a box of its own.
+        TextBlock Compose(int line, double fit, Dictionary<int, FrameworkElement> into)
+        {
+            TextBlock b = MakeBlock("", textSize * fit);
+            if (Uneven) { b.LineStackingStrategy = LineStackingStrategy.BlockLineHeight; b.LineHeight = textSize * fit * 1.5; } // rows stay equally far apart
+            for (int k = 0; k < units.Count; k++)
+            {
+                if (units[k].Line != line) continue;
+                FrameworkElement box = Painted(units[k].Text, lively ? 0.75 : 1, textSize * fit, Bent(k), k); // avoids a hitch while a line is built in one frame; Sharpen makes it crisp shortly after
+                box.Margin = new Thickness(-10); // the shadow margin must not spread the line layout
+                if (into.Count > 0 && !LyricsService.Glued(units[k - 1].Text, units[k].Text)) b.Inlines.Add(new System.Windows.Documents.Run(" "));
+                b.Inlines.Add(new System.Windows.Documents.InlineUIContainer(box));
+                into[k] = box;
+            }
+            return b;
+        }
+
         // Words enter one after another, sliding up from below and fading in.
         void Enter(int line, double lead)
         {
@@ -1308,20 +1414,12 @@ namespace MusikiLyrics
             DropCorner();
             DropAwaited();
             stage.OpacityMask = null;
+            bool waited = awaited == line, swings = Swinging(line); // waited: this line was waiting at the corner
             double fit = Fit(line);
-            TextBlock b = MakeBlock("", textSize * fit);
+            lineWords.Clear();
+            TextBlock b = Compose(line, fit, lineWords);
             b.VerticalAlignment = VerticalAlignment.Center;
             b.RenderTransform = new TransformGroup { Children = { new ScaleTransform(1, 1), new TranslateTransform() } };
-            lineWords.Clear();
-            for (int k = 0; k < units.Count; k++)
-            {
-                if (units[k].Line != line) continue;
-                FrameworkElement box = Painted(units[k].Text, lively ? 0.75 : 1, textSize * fit, Bent(k)); // avoids a hitch while a line is built in one frame; Sharpen makes it crisp shortly after
-                box.Margin = new Thickness(-10); // the shadow margin must not spread the line layout
-                if (lineWords.Count > 0 && !LyricsService.Glued(units[k - 1].Text, units[k].Text)) b.Inlines.Add(new System.Windows.Documents.Run(" "));
-                b.Inlines.Add(new System.Windows.Documents.InlineUIContainer(box));
-                lineWords[k] = box;
-            }
             // Even the last word is in place by the end: half the time is for the order, half for the motion.
             double wait = stage.Children.Count > 0 ? Math.Min(0.09, lead * 0.22) : 0; // clear the old line so that they do not overlap
             double spread = lineWords.Count > 1 ? (lead - wait) * 0.5 : 0;
@@ -1332,16 +1430,15 @@ namespace MusikiLyrics
                 TimeSpan begin = TimeSpan.FromSeconds(wait + (lineWords.Count > 1 ? spread * n / (lineWords.Count - 1) : 0));
                 box.Opacity = 0;
                 Tweens.To(box, OpacityProperty, 1, length, null, begin.TotalMilliseconds);
-                if (!Flows.Stacked(FlowNow) && FlowNow != Flows.Corner) Moves.Enter(Body(box), style, n, Power(shown[line].Text), textSize, (int)(length * 1.4), begin);
+                if (!Flows.Stacked(FlowNow) && !swings) Moves.Enter(Body(box), style, n, Power(shown[line].Text), textSize, (int)(length * 1.4), begin);
                 n++;
             }
             stage.Children.Add(b);
-            if (FlowNow == Flows.Corner)
+            awaited = -1; toAwait = CornerIn(line + 1) ? b : null; // the waiting line is prepared after the turn ends: doing both in one frame causes a hitch
+            if (swings)
             {
-                bool waited = awaited == line; // this line was waiting at the corner: continue from there with the brightness it had
-                if (waited) foreach (FrameworkElement box in lineWords.Values) box.Opacity = SideOpacity;
+                if (waited) foreach (FrameworkElement box in lineWords.Values) box.Opacity = SideOpacity; // continue from there with the brightness it had
                 Swing(b, true, SwingTime(line), waited);
-                awaited = -1; toAwait = b; // the waiting line is prepared after the turn ends: doing both in one frame causes a hitch
                 return;
             }
             if (!Flows.Stacked(FlowNow)) return;
@@ -1356,6 +1453,9 @@ namespace MusikiLyrics
             Tweens.To(size, ScaleTransform.ScaleYProperty, 1, time, glide);
             Tweens.To(move, TranslateTransform.YProperty, 0, time, glide);
         }
+
+        // A random corner is only turned if the line was really waiting there, such as not right after seeking.
+        bool Swinging(int line) { return Turning(line) ? awaited == line : CornerIn(line); }
 
         // The turn lasts long enough to be easy on the eyes; if the lyrics are very dense, it ends within the first half of the line.
         int SwingTime(int line)
@@ -1405,9 +1505,11 @@ namespace MusikiLyrics
             int next = line + 1;
             if (!lively || !Sung(next) || Room(line) > 12 || b.DesiredSize.Height > textSize * 2.2) return;
             var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, RenderTransformOrigin = new Point(0.5, 0.5), Opacity = 0 };
-            FrameworkElement text = Painted(shown[next].Text, 1, textSize * Fit(next));
+            bool mixed = Chance.Set != 0; // every word looks different: build it word by word, as it will come in
+            FrameworkElement text = mixed ? Compose(next, Fit(next), new Dictionary<int, FrameworkElement>()) : Painted(shown[next].Text, 1, textSize * Fit(next));
+            if (mixed) text.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
             row.Children.Add(text);
-            double half = TextWidth(text) / 2, room = viewport.ActualWidth / 2;
+            double half = (mixed ? text.DesiredSize.Width : TextWidth(text)) / 2, room = viewport.ActualWidth / 2;
             if (half > room) return; // a line that does not fit will wrap
             awaitedHalf = half; awaitedAt = b.DesiredSize.Width / 2 + textSize * 0.72;
             double turn = Corner(next), seen = textSize * 4.6 / Math.Max(1, 2 * half);
@@ -1428,9 +1530,9 @@ namespace MusikiLyrics
 
         // Light cast by a color word: a blurred copy of the text and a glow spreading behind it.
         // Drawn once and kept; only its brightness changes while sung. Takes no space in the layout.
-        FrameworkElement Halo(string text, double size, Tint tint)
+        FrameworkElement Halo(string text, double size, Tint tint, FontFamily font)
         {
-            TextBlock copy = MakeBlock(text, size);
+            TextBlock copy = MakeBlock(text, size, font);
             copy.Foreground = tint.Light;
             copy.Effect = new BlurEffect { Radius = size * 0.45, RenderingBias = RenderingBias.Performance };
             copy.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
@@ -1467,41 +1569,59 @@ namespace MusikiLyrics
 
         // Two texts on top of each other: white below, colored above. The colored one shows as far as the clip in the box's Tag.
         // Both are kept as images, so only the clip changes while coloring.
-        FrameworkElement Painted(int k, double sharpUpTo) { return Painted(units[k].Text, sharpUpTo, textSize, Bent(k)); }
+        FrameworkElement Painted(int k, double sharpUpTo) { return Painted(units[k].Text, sharpUpTo, textSize, Bent(k), k); }
 
-        // bent: text that can bend along the flow shape.
-        FrameworkElement Painted(string text, double sharpUpTo, double size, bool bent = false)
+        // bent: text that can bend along the flow shape. k: which word it is, for the random choices; -1: none.
+        FrameworkElement Painted(string text, double sharpUpTo, double size, bool bent = false, int k = -1)
         {
-            size *= Faces.Size(face);
-            TextBlock below = MakeBlock(text, size), above = MakeBlock(text, size);
+            size *= SizeOf(k);
+            FontFamily font = FontOf(k);
+            int set = RimsOf(k), own = Outline.Own;
+            Func<int, bool> has = kind => (set >> kind & 1) != 0;
+            TextBlock below = MakeBlock(text, size, font), above = MakeBlock(text, size, font);
             below.Foreground = Ink();
             Tint tint = lively ? Tints.Word(text) : Tints.Plain;
+            if (k >= 0 && Chance.Has(Chance.Color) && tint == Tints.Plain) tint = Tints.Own(Scene.Hue(Roll(Chance.Color, k, Scene.Hues))); // a word with a color of its own keeps it
             above.Foreground = tint.Fill;
             var clip = new RectangleGeometry(new Rect(0, 0, 0, 2000));
             var grid = new Grid { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Tag = clip };
             // Outlined text is drawn from the letter shapes too. If the word has its own color, neon and echo take it.
-            bool shaped = bent || Outline.Any;
+            bool shaped = bent || set != 0;
             var rims = new Brush[Outline.Count];
             var plain = tint.Fill as SolidColorBrush; // null: a gradient, such as the rainbow
             int word = plain == null ? Scene.Sung : plain.Color.R << 16 | plain.Color.G << 8 | plain.Color.B;
+            double thick = Outline.Thick;
+            if (k >= 0 && Chance.Has(Chance.Rim)) thick = Math.Min(thick, 1);
+            if (k >= 0 && Chance.Has(Chance.Font) && Faces.Thin(Roll(Chance.Font, k, Faces.Count))) thick = Math.Min(thick, 0.55);
+            if (k >= 0 && Chance.Has(Chance.RimColor))
+            {
+                int hue = Roll(Chance.RimColor, k, Scene.Hues);
+                own = Scene.Hue(hue);
+                if (Effects.Apart(own, word) < 170) own = Scene.Hue(hue + Scene.Hues / 2); // too close to the word itself: the opposite color
+            }
             for (int i = 1; i < rims.Length; i++)
-                if (Outline.Has(i)) rims[i] = Outline.Own < 0 && plain == null && i != Outline.Line && i != Outline.Hollow && i != Outline.Solid ? tint.Fill : Solid(Outline.ColorOf(i, word));
-            Brush ink = !Outline.Any ? below.Foreground : Solid(Scene.Rest); // keep the outline from showing through semi-transparent text
-            Brush sung = Outline.Has(Outline.Marker) ? OnMarker(rims[Outline.Marker]) : tint.Fill;
+                if (has(i)) rims[i] = own < 0 && plain == null && i != Outline.Line && i != Outline.Hollow && i != Outline.Solid ? tint.Fill : Solid(own >= 0 ? own : Outline.ColorOf(i, word));
+            Brush ink = set == 0 ? below.Foreground : Solid(Scene.Rest); // keep the outline from showing through semi-transparent text
+            Brush sung = has(Outline.Marker) ? OnMarker(rims[Outline.Marker]) : tint.Fill;
             var one = rims[Outline.Neon] as SolidColorBrush;
-            if (!Outline.Has(Outline.Marker) && one != null) sung = Solid(Effects.Mix(one.Color.R << 16 | one.Color.G << 8 | one.Color.B, 0xFFFFFF, 0.6));
+            if (!has(Outline.Marker) && one != null) sung = Solid(Effects.Mix(one.Color.R << 16 | one.Color.G << 8 | one.Color.B, 0xFFFFFF, 0.6));
             var lit = (Brush[])rims.Clone(); // on the sung copy the edge of a hollow letter is lighter than its fill and fully covers the edge below
-            if (Outline.Own < 0) lit[Outline.Hollow] = Outline.Has(Outline.Marker) ? sung : Solid(Effects.Mix(word, Scene.Rest, 0.5));
-            FrameworkElement top = shaped ? new BentText(text, FontFamily, size, sung, false, Dpi * sharpUpTo, Outline.Set, lit, true) : Cached(above, sharpUpTo);
+            if (own < 0) lit[Outline.Hollow] = has(Outline.Marker) ? sung : Solid(Effects.Mix(word, Scene.Rest, 0.5));
+            FrameworkElement top = shaped ? new BentText(text, font, size, sung, false, Dpi * sharpUpTo, set, lit, true, thick) : Cached(above, sharpUpTo);
             above.Effect = null; // the shadow belongs to the lower one
             var body = new Grid { RenderTransform = Moves.Rest(), RenderTransformOrigin = new Point(0.5, 0.5) };
-            if (tint.Shines) body.Children.Add(Halo(text, size, tint));
-            body.Children.Add(shaped ? new BentText(text, FontFamily, size, ink, hideBackground, Dpi * sharpUpTo, Outline.Set, rims) : Cached(below, sharpUpTo));
+            if (tint.Shines) body.Children.Add(Halo(text, size, tint, font));
+            body.Children.Add(shaped ? new BentText(text, font, size, ink, hideBackground, Dpi * sharpUpTo, set, rims, false, thick) : Cached(below, sharpUpTo));
             var over = new Border { Child = top, Visibility = Visibility.Hidden };
             body.Children.Add(over);
             grid.Children.Add(body);
             grid.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
             SoftEdge(over, clip, grid.DesiredSize.Width, size * 0.2);
+            if (k >= 0 && Uneven) // letters of different fonts and sizes stand on the same line; 10: the shadow margin taken off in Compose
+            {
+                below.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                TextBlock.SetBaselineOffset(grid, (grid.DesiredSize.Height - below.DesiredSize.Height) / 2 + below.Margin.Top + below.BaselineOffset - 10);
+            }
             return grid;
         }
 
@@ -1542,7 +1662,7 @@ namespace MusikiLyrics
         // The letters of a held word swell one after another even when the flow is straight.
         bool Bent(int k)
         {
-            if (Flows.Bends(FlowNow)) return true;
+            if (Flows.Bends(FlowOf(k))) return true;
             if (!wordMode && lively) return true; // the wave traveling along the line
             if (!lively || k >= units.Count) return false;
             double begin, end;
@@ -1582,16 +1702,45 @@ namespace MusikiLyrics
         // Puts the word in the strip; from then on springs drive its place, size and visibility.
         void Join(FrameworkElement box, double x, double y, double wide, double high, double push)
         {
+            Seat(box, x, y, wide, high, 0);
+            gliders[box].Push(0, push);
+            stage.Children.Add(box);
+        }
+
+        void Seat(FrameworkElement box, double x, double y, double wide, double high, double seen)
+        {
             box.RenderTransformOrigin = new Point(0.5, 0.5);
             var size = new ScaleTransform(); var move = new TranslateTransform();
             box.RenderTransform = new TransformGroup { Children = { size, move } };
-            gliders[box] = new Glider(new[] { x, y, wide, high, 0.0 }, v =>
+            gliders[box] = new Glider(new[] { x, y, wide, high, seen }, v =>
             {
                 move.X = v[0]; move.Y = v[1]; size.ScaleX = v[2]; size.ScaleY = v[3];
                 box.Opacity = Math.Max(0, Math.Min(1, v[4]));
             });
-            gliders[box].Push(0, push);
-            stage.Children.Add(box);
+        }
+
+        // Leaves the corner layout for another one: every word stays where it is seen, but no longer depends on the camera.
+        void Straighten(int ms)
+        {
+            if (camera == null) return;
+            double lean = camera[2], turn = -lean * Math.PI / 180, cos = Math.Cos(turn), sin = Math.Sin(turn);
+            foreach (FrameworkElement box in stage.Children)
+            {
+                Glider g;
+                if (!gliders.TryGetValue(box, out g)) continue;
+                var parts = ((TransformGroup)box.RenderTransform).Children;
+                var own = parts.Count > 2 ? (RotateTransform)parts[2] : null;
+                Point at = new Point(g[0], g[1]);
+                if (own != null) at = own.Transform(at);
+                double x = at.X - camera[0], y = at.Y - camera[1], rest = (own != null ? own.Angle : 0) - lean;
+                Seat(box, x * cos - y * sin, x * sin + y * cos, g[2], g[3], g[4]);
+                if (!box.IsEnabled) gliders[box].To(4, 0, 220); // it was already leaving
+                if (Math.Abs(rest) < 0.01) continue;
+                var tilt = new RotateTransform(rest, x * cos - y * sin, x * sin + y * cos);
+                ((TransformGroup)box.RenderTransform).Children.Add(tilt);
+                if (Math.Abs(rest) < 45) Tweens.To(tilt, RotateTransform.AngleProperty, 0, Math.Min(ms, 260));
+            }
+            DropCorner();
         }
 
         void SlideTo(FrameworkElement box, double x, double y, double wide, double high, double ms, double seen, double msSeen)
@@ -1608,15 +1757,15 @@ namespace MusikiLyrics
         void ShowWord(int i, int ms)
         {
             HideNote();
+            center = i;
             foreach (int k in new List<int>(strip.Keys))
                 if (!stage.Children.Contains(strip[k]) || !strip[k].IsEnabled) strip.Remove(k);
 
-            if (FlowNow == Flows.Corner) { center = i; ShowCorner(i, ms); Accent(i); return; }
-            DropCorner();
-            if (Flows.Stacked(FlowNow)) { center = i; ShowStack(i, ms); Accent(i); return; }
+            if (FlowNow == Flows.Corner) { ShowCorner(i, ms); Accent(i); return; }
+            Straighten(ms);
+            if (Flows.Stacked(FlowNow)) { ShowStack(i, ms); Accent(i); return; }
 
             // Words before and after a long gap do not belong with this one.
-            center = i;
             const double Far = 6;
             int first = Sung(i - 1) && Room(i - 1) < Far ? i - 1 : i;
             int last = Sung(i + 1) && Room(i) < Far ? i + 1 : i;
@@ -1722,6 +1871,21 @@ namespace MusikiLyrics
                 stage.RenderTransform = new TransformGroup { Children = { move, turn, cornerZoom } };
                 camera = new Glider(new[] { 0.0, 0, 0 }, v => { move.X = -v[0]; move.Y = -v[1]; turn.Angle = -v[2]; });
                 lookX = lookY = lookTurn = 0;
+                path.Clear();
+                // Coming from another motion: the words already there go on from their places; those of the next line come in again, upright.
+                foreach (int k in new List<int>(strip.Keys))
+                {
+                    if (k <= i || units[k].Line == units[i].Line) continue;
+                    SlideTo(strip[k], Place(strip[k]).X, Place(strip[k]).Y, 0.8, 0.8, ms, 0, 200);
+                    strip[k].IsEnabled = false;
+                    strip.Remove(k);
+                }
+                if (strip.ContainsKey(i))
+                {
+                    double own = TextWidth(strip[i]);
+                    path[i] = new[] { 0, 0, 0, own };
+                    if (strip.ContainsKey(i - 1)) path[i - 1] = new[] { -(own + TextWidth(strip[i - 1])) * 0.55 - textSize * 0.34, 0, 0, TextWidth(strip[i - 1]) };
+                }
             }
             var made = new Dictionary<int, FrameworkElement>();
             for (int k = i; k <= last; k++)
@@ -1732,7 +1896,7 @@ namespace MusikiLyrics
                 if (path.ContainsKey(k)) continue;
                 double w = TextWidth(box);
                 double[] a;
-                if (path.TryGetValue(k - 1, out a)) { path[k] = Next(a, w, units[k].Line != units[k - 1].Line, units[k].Line); continue; }
+                if (path.TryGetValue(k - 1, out a)) { path[k] = Next(a, w, units[k].Line != units[k - 1].Line && CornerIn(units[k].Line), units[k].Line); continue; }
                 // The song was seeked: continue from slightly ahead, in the direction the camera faces.
                 bool begin = path.Count == 0;
                 path.Clear();
@@ -1873,7 +2037,7 @@ namespace MusikiLyrics
             var group = b.RenderTransform as TransformGroup;
             if (wordMode || group == null) return;
             Transform size = group.Children[0], move = group.Children[1];
-            if (FlowNow == Flows.Corner && b is TextBlock)
+            if (Swinging(active) && b is TextBlock)
             {
                 bool joined = awaited == active;
                 leaving.Clear();
@@ -1967,7 +2131,7 @@ namespace MusikiLyrics
         public void SetArea(Rect r)
         {
             bool wider = Math.Abs(r.Width - area.Width) > 1;
-            area = r; home = null;
+            area = r; home = null; turns.Clear();
             spill = Math.Round(textSize * 2.6);
             panel.Margin = new Thickness(spill);
             Left = r.X - spill; Top = r.Y - spill; Width = r.Width + 2 * spill; Height = r.Height + 2 * spill;
@@ -2013,15 +2177,16 @@ namespace MusikiLyrics
 
         public void SetFace(int value)
         {
-            if (value == face) return;
-            face = value;
+            if (value == face && !Chance.Has(Chance.Font)) return;
+            face = value; Chance.Set &= ~Chance.Font;
             Faces.Touch();
             NewFont();
         }
 
         public void SetScriptFace(Faces.Script script, int value)
         {
-            if (value == script.Picked) return;
+            if (value == script.Picked && !Chance.Has(Chance.Font)) return;
+            Chance.Set &= ~Chance.Font;
             Faces.Pick(script, value);
             NewFont();
         }
@@ -2036,8 +2201,8 @@ namespace MusikiLyrics
 
         public void SetFlow(int value)
         {
-            if (value == flow) return;
-            flow = value;
+            if (value == flow && !Chance.Has(Chance.Flow)) return;
+            flow = value; Chance.Set &= ~Chance.Flow;
             SaveSettings();
             if (CanShift) Reflow();
         }
@@ -2117,20 +2282,23 @@ namespace MusikiLyrics
 
         // ---- Tray icon ----
 
+        const string ShownText = "Sözleri masaüstünde göster";
         const string SmallText = "Sağ altta küçük söz penceresi (yazı örtülünce)";
 
         void BuildMenu()
         {
             menu = new WF.ContextMenuStrip();
             var openItem = menu.Items.Add(Lang.T("Ana ekranı aç"), null, delegate { OpenSettings(); });
+            var shownItem = new WF.ToolStripMenuItem(Lang.T(ShownText), null, delegate { SetShown(!IsVisible); }) { ShortcutKeyDisplayString = "Ctrl+Alt+\u2191" };
+            menu.Items.Add(shownItem);
             var smallItem = new WF.ToolStripMenuItem(Lang.T(SmallText), null, delegate { SetSmall(!small); });
             menu.Items.Add(smallItem);
-            menu.Opening += delegate { smallItem.Checked = small; };
+            menu.Opening += delegate { shownItem.Checked = IsVisible; smallItem.Checked = small; };
             var quitItem = menu.Items.Add(Lang.T("Çıkış"), null, delegate { Application.Current.Shutdown(); });
             tray = new WF.NotifyIcon { Text = Program.Name, Icon = MakeIcon(), ContextMenuStrip = menu, Visible = true };
             Lang.Changed += delegate
             {
-                openItem.Text = Lang.T("Ana ekranı aç"); smallItem.Text = Lang.T(SmallText); quitItem.Text = Lang.T("Çıkış"); tray.Text = Program.Name;
+                openItem.Text = Lang.T("Ana ekranı aç"); shownItem.Text = Lang.T(ShownText); smallItem.Text = Lang.T(SmallText); quitItem.Text = Lang.T("Çıkış"); tray.Text = Program.Name;
                 if (lyrics == null && message != null) ShowMessage(message);
             };
             tray.MouseClick += delegate(object s, WF.MouseEventArgs e)
@@ -2211,7 +2379,7 @@ namespace MusikiLyrics
         {
             const int PosChanging = 0x46;
             const uint NoZOrder = 0x4;
-            if (msg == 0x312) SyncNow(); // WM_HOTKEY
+            if (msg == 0x312) { if (w.ToInt64() == 2) SetShown(!IsVisible); else SyncNow(); } // WM_HOTKEY
             if (msg == 0x7E) StayOnScreen(); // WM_DISPLAYCHANGE
             if (msg == ShellStarted) PinToDesktop(); // the desktop was restarted, or started after the app
             if (msg == PosChanging)
@@ -2236,7 +2404,7 @@ namespace MusikiLyrics
                 Disk.Write(SettingsPath, string.Join("\r\n", new[]
                 {
                     at.X.ToString(c), at.Y.ToString(c), area.Width.ToString(c), area.Height.ToString(c),
-                    hideBackground.ToString(), textSize.ToString(c), small.ToString(), miniClosed.ToString(), wordMode.ToString(), lively.ToString(), flow.ToString(c), rhythm.ToString(), blend.ToString(), Scene.OwnFill.ToString(c), Scene.OwnText.ToString(c), Lang.Code, face.ToString(c), Faces.Choices, "m" + Outline.Set.ToString(c), Outline.Own.ToString(c), Outline.Thick.ToString(c)
+                    hideBackground.ToString(), textSize.ToString(c), small.ToString(), miniClosed.ToString(), wordMode.ToString(), lively.ToString(), flow.ToString(c), rhythm.ToString(), blend.ToString(), Scene.OwnFill.ToString(c), Scene.OwnText.ToString(c), Lang.Code, face.ToString(c), Faces.Choices, "m" + Outline.Set.ToString(c), Outline.Own.ToString(c), Outline.Thick.ToString(c), Chance.Set.ToString(c)
                 }) + "\r\n");
             }
             catch (IOException) { }
@@ -2273,6 +2441,7 @@ namespace MusikiLyrics
                     Outline.Own = Math.Max(-1, Math.Min(0xFFFFFF, int.Parse(s[19], c)));
                     Outline.Thick = Math.Max(0.4, Math.Min(2.5, double.Parse(s[20], c)));
                 }
+                if (s.Length > 21) Chance.Set = int.Parse(s[21], c) & Chance.All;
                 if (flow == Flows.Echo) { flow = Flows.Straight; Outline.Set = 1 << Outline.Echo; } // these two used to be among the flows
                 if (flow == Flows.Marker) { flow = Flows.Straight; Outline.Set = 1 << Outline.Marker; }
                 FontFamily = Faces.Of(face);
