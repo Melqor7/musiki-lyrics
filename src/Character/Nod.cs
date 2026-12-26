@@ -137,7 +137,8 @@ namespace MusikiLyrics
         }
     }
 
-    // (ᴗ_ᴗ。) Nods only by swapping characters: to the side and lowest on every beat, in the middle and up in between.
+    // (ᴗ_ᴗ。) Nods only by swapping characters: to the side and lowest on every beat, up in between. It never stops in the middle:
+    // that pose was on screen for a single moment and its second drop looked like a flicker.
     // Its coloring shows the time left until the next lyrics. Now and then a note rises from around it.
     public class Nod : FrameworkElement
     {
@@ -350,6 +351,13 @@ namespace MusikiLyrics
             return now >= blinkAt ? 2 : 1;
         }
 
+        // The limits are uneven so that the pose at the turning point does not stay much longer than the others.
+        static int Side(double x)
+        {
+            double far = Math.Abs(x);
+            return (far > 0.87 ? 4 : far > 0.6 ? 3 : far > 0.3 ? 2 : 1) * (x < 0 ? -1 : 1);
+        }
+
         // done: colored fraction 0-1. now: seconds. look: the mouse relative to the face, in units of its size; null while music plays.
         public void Step(double now, bool playing, double done, Point? look = null)
         {
@@ -381,14 +389,16 @@ namespace MusikiLyrics
             Vector at = lean;
             if (cross) at.X += Math.Sin((now - crossAt) * 58) * size * (0.025 + 0.02 * pokes) * Math.Max(0.12, 1 - (now - crossAt) / 0.7);
             if ((head.Offset - at).Length > 0.05 || !cross && head.Offset != at && at == new Vector()) head.Offset = at;
-            int turn = (int)Math.Round(4 * swing * (1 - stand) * Math.Cos(Math.PI * phase)), key = eyes > 0 ? 1000 + (int)Math.Round(lookX * 30) + 100 * (int)Math.Round(lookY * 30) + 10000 * eyes : swing < 0.12 ? 50 : turn;
+            // Eight evenly spaced poses, four on each side: 1 is nearest to the middle.
+            double sway = 4 * swing * (1 - stand), across = Math.Cos(Math.PI * phase);
+            int turn = sway < 0.6 ? 0 : Side(across * sway / 4), key = eyes > 0 ? 1000 + (int)Math.Round(lookX * 30) + 100 * (int)Math.Round(lookY * 30) + 10000 * eyes : swing < 0.12 ? 50 : turn;
             if (dancing || ended || worn != Outfit || cross || dizzy || key != drawn || Math.Abs(done - drawnFill) > 0.002 || tint != drawnTint && (tint == 0 || Math.Abs(tint - drawnTint) > 0.02))
             {
                 drawn = key; drawnFill = done; drawnTint = tint;
                 using (DrawingContext dc = face.RenderOpen())
                 {
                     if (dancing && stand > 0.5) Face(dc, bow > 0.25 ? 3 : 2, bow > 0.25 ? 0 : 0.8 * Math.Sign(Math.Cos(Math.PI * phase)), done);
-                    else if (dizzy) Daze(dc, done, now - dizzyAt); else if (eyes > 0) Face(dc, 2, lookX * 2.4, done, eyes); else if (key == 50) Face(dc, 3, 0, done); else Face(dc, Math.Abs(turn), turn * 0.75, done);
+                    else if (dizzy) Daze(dc, done, now - dizzyAt); else if (eyes > 0) Face(dc, 2, lookX * 2.4, done, eyes); else if (key == 50) Face(dc, 3, 0, done); else Face(dc, Math.Abs(turn), (turn - 0.5 * Math.Sign(turn)) * 6 / 7, done);
                 }
             }
 

@@ -287,7 +287,10 @@
       <TextBlock Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,12,0" Text="Pencereyi kapatsan da sözler çalışmaya devam eder."/>
     </DockPanel>
     <!-- lrc.red and Lastwave ask for a link wherever their lyrics are used -->
-    <TextBlock Style="{StaticResource Muted}" Margin="0,10,0,0" HorizontalAlignment="Right">♪ <Hyperlink x:Name="CreditRed" NavigateUri="https://lrc.red" Foreground="#A9ACBC">lrc.red</Hyperlink>  ·  <Hyperlink x:Name="CreditLib" NavigateUri="https://lrclib.net" Foreground="#A9ACBC">LRCLIB</Hyperlink>  ·  <Hyperlink x:Name="CreditWave" NavigateUri="https://clashgram.org" Foreground="#A9ACBC">Lastwave Lyrics</Hyperlink></TextBlock>
+    <DockPanel Margin="0,10,0,0">
+      <Button x:Name="Remove" Content="Uygulamayı kaldır" FontSize="12" Padding="10,5" Foreground="#A9ACBC"/>
+      <TextBlock Style="{StaticResource Muted}" VerticalAlignment="Center" HorizontalAlignment="Right">♪ <Hyperlink x:Name="CreditRed" NavigateUri="https://lrc.red" Foreground="#A9ACBC">lrc.red</Hyperlink>  ·  <Hyperlink x:Name="CreditLib" NavigateUri="https://lrclib.net" Foreground="#A9ACBC">LRCLIB</Hyperlink>  ·  <Hyperlink x:Name="CreditWave" NavigateUri="https://clashgram.org" Foreground="#A9ACBC">Lastwave Lyrics</Hyperlink></TextBlock>
+    </DockPanel>
   </StackPanel>
   </ScrollViewer>
 </Grid>

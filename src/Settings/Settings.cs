@@ -117,6 +117,7 @@ namespace MusikiLyrics
             Get<Button>("Now").Click += delegate { lyrics.SyncNow(); Sync(); };
             Get<Button>("Research").Click += delegate { lyrics.SearchAgain(); };
             Get<Button>("Quit").Click += delegate { Application.Current.Shutdown(); };
+            Get<Button>("Remove").Click += delegate { AskRemove(); };
             foreach (string name in new[] { "CreditRed", "CreditLib", "CreditWave" })
                 Get<System.Windows.Documents.Hyperlink>(name).Click += (s, e) => System.Diagnostics.Process.Start(((System.Windows.Documents.Hyperlink)s).NavigateUri.AbsoluteUri);
 
@@ -501,6 +502,15 @@ namespace MusikiLyrics
             y = Math.Max(d.Top, Math.Min(d.Bottom - h, y));
             lyrics.SetArea(new Rect(x, y, w, h));
             PlaceArea();
+        }
+
+        void AskRemove()
+        {
+            var b = Get<Button>("Remove");
+            Matrix m = PresentationSource.FromVisual(b).CompositionTarget.TransformFromDevice;
+            AskWindow.Show(new Rect(m.Transform(b.PointToScreen(new Point(0, 0))), m.Transform(b.PointToScreen(new Point(b.ActualWidth, b.ActualHeight)))),
+                () => { Remover.Wanted = true; Application.Current.Shutdown(); },
+                Lang.T("Uygulamayı kaldır"), Lang.T("Ayarların, kaydedilen sözler ve otomatik başlatma silinecek. Ardından programın klasörü açılacak; onu kendin silebilirsin."));
         }
 
         void ToggleAutoStart()

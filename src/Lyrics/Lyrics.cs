@@ -52,7 +52,7 @@ namespace MusikiLyrics
             ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
             var c = new HttpClient();
             c.Timeout = TimeSpan.FromSeconds(20);
-            c.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "Musiki-Lyrics/1.1.3 (https://github.com/Melqor7/musiki-lyrics)");
+            c.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "Musiki-Lyrics/1.1.4 (https://github.com/Melqor7/musiki-lyrics)");
             return c;
         }
 
@@ -66,6 +66,7 @@ namespace MusikiLyrics
             s = Regex.Replace(s, "[\\(\\[][^\\)\\]]*(" + Noise + ")[^\\)\\]]*[\\)\\]]", " ",
                 RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
             s = Regex.Replace(s, "\\s\\|.*$", " ");
+            s = Regex.Replace(s, "\\s+(official\\s+(music\\s+|lyrics?\\s+)?(video|audio|clip)|lyrics?\\s+video|resmi\\s+klip)\\s*$", " ", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
             s = s.Replace('–', '-').Replace('—', '-');
             return Regex.Replace(s, "\\s+", " ").Trim(' ', '-');
         }
@@ -88,7 +89,21 @@ namespace MusikiLyrics
 
         // ---- Search ----
 
+        // YouTube Music joins the artists with "and" in the language of its page. The full name is tried first: some bands have it in their name.
+        public static string FirstArtist(string s)
+        {
+            return Regex.Split(CleanArtist(s), ",|;|&|\u2022| (?:ve|and|und|et|y|e|en|i|og|och|\u0438|\u0456|feat\\.?|ft\\.?|x) ", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)[0].Trim();
+        }
+
         public static async Task<LyricsResult> FindAsync(string artist, string title, string album, double duration)
+        {
+            LyricsResult r = await FindOne(artist, title, album, duration);
+            string first = FirstArtist(artist);
+            if (r != null && r.Synced || first.Length < 2 || first == CleanArtist(artist)) return r;
+            return await FindOne(first, title, album, duration) ?? r;
+        }
+
+        static async Task<LyricsResult> FindOne(string artist, string title, string album, double duration)
         {
             string a = CleanArtist(artist), t = CleanTitle(title);
             if (t.Length == 0) return null;

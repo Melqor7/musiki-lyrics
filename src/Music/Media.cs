@@ -91,8 +91,8 @@ namespace MusikiLyrics
             {
                 var props = await Wait(session.TryGetMediaPropertiesAsync());
                 if (props == null || string.IsNullOrWhiteSpace(props.Title)) continue;
-                // In a browser, music sites also report an album name; ordinary videos do not.
-                if (KindOf(session.SourceAppUserModelId) == Browser && string.IsNullOrWhiteSpace(props.AlbumTitle)) continue;
+                // In a browser, music sites also report an album name; ordinary videos do not, and neither do clips on YouTube Music.
+                if (KindOf(session.SourceAppUserModelId) == Browser && string.IsNullOrWhiteSpace(props.AlbumTitle) && !await Task.Run(() => Page.IsSong(props.Title, props.Artist))) continue;
                 return Read(session, props);
             }
             clock.Stop();

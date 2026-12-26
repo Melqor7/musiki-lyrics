@@ -32,13 +32,19 @@ The settings screen, with a live preview at the top:
 ## Supported players
 
 Any player that reports its song to Windows: Spotify, Apple Music, iTunes, TIDAL, Deezer, Amazon Music, YouTube Music,
-SoundCloud, VLC, foobar2000, MusicBee, AIMP, Winamp and others. In a browser, only pages that also report an album name
-are accepted, so ordinary videos are ignored. Development and testing were done mostly with Spotify.
+SoundCloud, VLC, foobar2000, MusicBee, AIMP, Winamp and others. In a browser, songs that report an album name
+are accepted, and so are clips on YouTube Music once its tab has been in front; ordinary videos are ignored. Development and testing were done mostly with Spotify.
 
 ## Download
 
 Get the zip from the [latest release](https://github.com/Melqor7/musiki-lyrics/releases/latest), extract all of it and start `Musiki-Lyrics.exe`.
 The program is not signed, so Windows may show a warning the first time.
+
+## Remove
+
+Press **Remove the app** at the bottom of the settings. It deletes your settings, the saved lyrics and the startup shortcut, closes the program and opens its folder, which you can then delete yourself.
+
+In versions without that button: turn off *Start with the computer*, quit, then delete the program's folder and `%LOCALAPPDATA%\Musiki-Lyrics`.
 
 ## Build and run
 
@@ -57,6 +63,7 @@ If the lyrics are early or late, press **Ctrl+Alt+Down** the moment a line start
 - To find lyrics, the title, artist, album and duration of the song are sent to [lrc.red](https://lrc.red), [LRCLIB](https://lrclib.net) and [Lastwave Lyrics](https://clashgram.org). Nothing else is sent.
 - To find the beat, the program listens to the audio Spotify plays. It is reduced to a few numbers on the spot and never saved or sent.
 - To match its colors, it reads the wallpaper; the eyedropper takes one picture of the screen. Neither is saved.
+- To tell a song on YouTube Music from an ordinary video, it looks at the titles of the browser's windows. They are never saved or sent.
 - Settings and cached lyrics are in `%LOCALAPPDATA%\Musiki-Lyrics`.
 
 ## Contributing

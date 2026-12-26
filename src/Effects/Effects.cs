@@ -33,6 +33,7 @@ namespace MusikiLyrics
             "en/snap/snaps? snapping snappin fingersnaps? finger-snaps?", "tr/snap/şıklat\\w* şıkırdat\\w*", "de/snap/schnipsen? schnipse",
             "tr/nazar/maşallah~ masallah~ maşşallah maaşallah nazar~ nazarlık~ nazarlığ\\w*", "en/nazar/mashallah masha\\w?allah", "de/nazar/maşallah mashallah maschallah", "fr/nazar/mashallah machallah", "ar/nazar/ماشاءالله ماشالله",
             "tr/voice/ses~ sesler~ sesli", "en/voice/voices? sounds? noises?", "es/voice/voz voces sonidos? ruidos?", "fr/voice/voix", "de/voice/stimmen? geräusche?", "it/voice/!voc[ei]", "pt/voice/voz vozes", "ru/voice/голос\\w*", "nl/voice/!stem !stemmen", "el/voice/φων[ήέ]ς?", "ar/voice/صوت صوتك",
+            "tr/honey/bal bal[ıa] balda baldan balla balım(?:sın)? balın balsın ballar~ ballı", "en/honey/honeys?", "es/honey/miel", "fr/honey/miel", "de/honey/honig", "it/honey/miele", "pt/honey/!mel", "nl/honey/honing", "sv/honey/honung", "pl/honey/miód miod(?:u|em|zie)", "hu/honey/méz", "ru/honey/м[её]д(?:а|ом|у)? медов\\w*", "el/honey/μέλι", "ar/honey/عسل العسل",
             "tr/dice/zar~ zarlar~", "en/dice/dice", "es/dice/dados", "pt/dice/!dados", "fr/dice/!dés", "de/dice/würfeln?", "it/dice/!dadi", "nl/dice/dobbelst\\w+", "ru/dice/!кубик\\w*", "el/dice/ζάρια?", "ar/dice/نرد النرد",
             "en/onering/rings? frodo gollum sauron mordor", "ru/onering/кольц[оае]", "tr/superman/süpermen~ süperman~ superman~", "en/superman/superman supergirl", "ru/superman/супермен\\w*", "tr/hulk/hulk~", "en/hulk/hulk", "ru/hulk/халк",
             "tr/hero/kahraman~ kahramanlar~ hero", "en/hero/hero heroes heroic superhero superheroes heroine", "es/hero/héroes? heroínas?", "fr/hero/héros héroïnes?", "de/hero/!helden? !held heldin", "it/hero/!ero[ei]", "pt/hero/heróis? heroínas?", "ru/hero/геро[йяюие]\\w* героем", "nl/hero/!helden? !held", "pl/hero/bohater\\w*", "el/hero/ήρωας ήρωες ήρωα", "ar/hero/بطل البطل أبطال",
@@ -94,7 +95,7 @@ namespace MusikiLyrics
 
         static readonly string[][] Inside =
         {
-            new[] { "voice", "声", "聲", "목소리" }, new[] { "dice", "サイコロ", "骰子", "주사위" }, new[] { "message", "メッセージ", "短信", "메시지" }, new[] { "superman", "スーパーマン", "超人", "슈퍼맨" }, new[] { "hulk", "ハルク", "浩克", "헐크" }, new[] { "hero", "ヒーロー", "英雄", "히어로", "영웅" }, new[] { "thor", "トール", "雷神", "托尔", "索爾", "토르" }, new[] { "loki", "ロキ", "洛基", "로키" }, new[] { "zeus", "ゼウス", "宙斯", "제우스" }, new[] { "ironman", "アイアンマン", "钢铁侠", "鋼鐵人", "아이언맨" }, new[] { "spider", "スパイダー", "蜘蛛", "거미" }, new[] { "batman", "バットマン", "蝙蝠", "배트맨" }, new[] { "trident", "ポセイドン", "波塞冬", "포세이돈" }, new[] { "medusa", "メデューサ", "美杜莎", "메두사" },
+            new[] { "honey", "蜂蜜", "ハチミツ", "はちみつ", "벌꿀" }, new[] { "voice", "声", "聲", "목소리" }, new[] { "dice", "サイコロ", "骰子", "주사위" }, new[] { "message", "メッセージ", "短信", "메시지" }, new[] { "superman", "スーパーマン", "超人", "슈퍼맨" }, new[] { "hulk", "ハルク", "浩克", "헐크" }, new[] { "hero", "ヒーロー", "英雄", "히어로", "영웅" }, new[] { "thor", "トール", "雷神", "托尔", "索爾", "토르" }, new[] { "loki", "ロキ", "洛基", "로키" }, new[] { "zeus", "ゼウス", "宙斯", "제우스" }, new[] { "ironman", "アイアンマン", "钢铁侠", "鋼鐵人", "아이언맨" }, new[] { "spider", "スパイダー", "蜘蛛", "거미" }, new[] { "batman", "バットマン", "蝙蝠", "배트맨" }, new[] { "trident", "ポセイドン", "波塞冬", "포세이돈" }, new[] { "medusa", "メデューサ", "美杜莎", "메두사" },
             new[] { "zombie", "ゾンビ", "丧尸", "喪屍", "僵尸", "殭屍", "좀비" }, new[] { "robot", "ロボット", "机器人", "機器人", "로봇" }, new[] { "paradise", "天国", "天國", "天堂", "楽園", "천국", "낙원" }, new[] { "hell", "地獄", "地狱", "지옥" },
             new[] { "love", "愛", "爱", "恋", "사랑" }, new[] { "music", "歌", "音楽", "音乐", "노래", "음악" }, new[] { "tear", "涙", "泪", "泣", "눈물" }, new[] { "star", "星", "별빛", "하늘" }, new[] { "moon", "夜", "月光", "月亮", "お月", "달빛" },
             new[] { "kill", "殺す", "殺し", "杀死", "죽여" }, new[] { "torture", "拷問", "折磨", "고문" }, new[] { "city", "城市", "都市", "도시" }, new[] { "news", "ニュース", "新聞", "新闻", "뉴스", "신문" }, new[] { "letter", "手紙", "情书", "편지" }, new[] { "poison", "毒", "독약" }, new[] { "soul", "魂", "灵魂", "靈魂", "영혼" }, new[] { "universe", "宇宙", "銀河", "银河", "우주" }, new[] { "doom", "終末", "末日", "종말" }, new[] { "spark", "火花", "불꽃" }, new[] { "life", "人生", "인생" }, new[] { "dream", "夢", "梦", "꿈" }, new[] { "rose", "薔薇", "バラ", "玫瑰", "장미" }, new[] { "tulip", "チューリップ", "郁金香", "튤립" }, new[] { "poppy", "ひなげし", "ポピー", "罂粟", "양귀비" }, new[] { "lotus", "睡蓮", "睡莲", "蓮", "莲", "荷花", "百合", "연꽃", "백합" }, new[] { "dandelion", "たんぽぽ", "タンポポ", "蒲公英", "민들레" }, new[] { "daisy", "ひなぎく", "雛菊", "雏菊", "데이지" }, new[] { "sunflower", "ひまわり", "向日葵", "해바라기" }, new[] { "petal", "花", "桜", "꽃" }, new[] { "wave", "海", "바다" }, new[] { "rain", "雨" }, new[] { "snow", "雪", "冬" }, new[] { "wind", "風", "风", "바람" }, new[] { "fire", "炎", "火", "불꽃" }, new[] { "eye", "瞳", "眼", "눈빛" }, new[] { "sun", "太陽", "太阳", "태양" }, new[] { "kiss", "キス", "키스" }, new[] { "party", "ダンス", "춤" },
@@ -202,7 +203,7 @@ namespace MusikiLyrics
             {
                 "FF5C8A love kiss petal", "E0507A drink", "FF7A30 fire bang hot", "F03A4C devil drip pulse", "FFB848 sun crown money smile angel", "FFB060 drunk bard death",
                 "FF9248 shout", "F23A56 rose", "F272B6 tulip", "FF4B3A poppy", "F4A0D4 lotus", "EFE6C4 dandelion", "FFD65A daisy", "FFBE2E sunflower",
-                "9E90FF universe", "4FE0C4 voice", "4AA8FF nazar", "FFC447 snap", "E8304A dice", "4DB8FF message", "A8E6E4 soul", "84D93A poison", "FFD27A paradise", "F0381E hell", "5FD8F0 robot", "7FBDFF thor", "F2B23C onering", "4A8CFF superman", "6CC04A hulk", "FFC23D hero", "3FD07E loki", "FFD24A zeus", "E8443A ironman", "EE4B5E spider", "FFDB66 batman", "34C6C8 trident", "7CCB5E medusa", "8FC46A zombie", "E5484F kill", "D08A66 torture", "F4482E doom", "A9A4A0 donkey", "93D46C life", "FFB73D spark", "FFC060 candle", "F2BE4E sultan", "8CD8FF cold", "5AA8FF tear rain wave world police diamond bolt", "FF9A3C butterfly", "C4D2EE snow cloud wind fly bird wings smoke cigar fog jail break camera speed", "EBC98A letter", "E8E2D0 news", "A6E05A chem", "FFC24A day", "7CC4FF sky", "F0D8A0 moon sleep star clock bye", "D09A6C coffee", "E4602C tea", "D070FF magic", "5CB8D0 eye", "8CD878 hope", "4FD69A phone", "FFD98A god", "F2B84B rap", "FF74B8 pop", "F2553F rock", "EDB04C jazz", "58CFFF techno", "86EE3A portal", "B9A4FF dream"
+                "9E90FF universe", "4FE0C4 voice", "4AA8FF nazar", "FFC447 snap", "E8304A dice", "4DB8FF message", "A8E6E4 soul", "84D93A poison", "FFD27A paradise", "FFDC96 hell", "FFBE3C honey", "5FD8F0 robot", "7FBDFF thor", "F2B23C onering", "4A8CFF superman", "6CC04A hulk", "FFC23D hero", "3FD07E loki", "FFD24A zeus", "E8443A ironman", "EE4B5E spider", "FFDB66 batman", "34C6C8 trident", "7CCB5E medusa", "8FC46A zombie", "E5484F kill", "D08A66 torture", "F4482E doom", "A9A4A0 donkey", "93D46C life", "FFB73D spark", "FFC060 candle", "F2BE4E sultan", "8CD8FF cold", "5AA8FF tear rain wave world police diamond bolt", "FF9A3C butterfly", "C4D2EE snow cloud wind fly bird wings smoke cigar fog jail break camera speed", "EBC98A letter", "E8E2D0 news", "A6E05A chem", "FFC24A day", "7CC4FF sky", "F0D8A0 moon sleep star clock bye", "D09A6C coffee", "E4602C tea", "D070FF magic", "5CB8D0 eye", "8CD878 hope", "4FD69A phone", "FFD98A god", "F2B84B rap", "FF74B8 pop", "F2553F rock", "EDB04C jazz", "58CFFF techno", "86EE3A portal", "B9A4FF dream"
             })
             {
                 string[] p = row.Split(' ');
@@ -217,6 +218,7 @@ namespace MusikiLyrics
             int hue = Cities.Has(kind) ? 0xF0B870 : Hues.TryGetValue(kind, out own) ? own : Violet;
             if (hue == Violet && (Scene.On || Scene.OwnFill >= 0)) return Scene.Sung;
             if (!Scene.On) return hue;
+            if (kind == "hell" && Scene.Bright) hue = 0xA01008; // the pale glow of the letters would turn muddy there
             hue = Mix(hue, Scene.Fill, 0.15); // let the light of the scene touch the effects a little
             while (Scene.Bright && Scene.Light(hue) > 0.42) hue = Mix(hue, 0x000000, 0.08); // stay visible on a bright background
             return hue;
@@ -425,7 +427,7 @@ namespace MusikiLyrics
         // A standing icon comes with the word: appears while growing slightly.
         static double Pop(double t) { double u = C(t / 0.28); return 0.6 + 0.4 * (1 - Math.Pow(1 - u, 3)) + 0.06 * Math.Sin(u * Math.PI); }
 
-        static readonly HashSet<string> Solids = new HashSet<string> { "thor", "loki", "zeus", "ironman", "spider", "batman", "trident", "medusa", "superman", "hulk", "hero" };
+        static readonly HashSet<string> Solids = new HashSet<string> { "thor", "loki", "zeus", "ironman", "spider", "batman", "trident", "medusa", "superman", "hulk", "hero", "hell", "honey" };
 
         // s: text size. front: is this the layer in front of the text?
         public static void Render(DrawingContext dc, LiveEffect e, double s, bool front)
@@ -479,6 +481,7 @@ namespace MusikiLyrics
                 case "nazar": Nazar(dc, e, w, cx, cy, s, t, on); break;
                 case "voice": Voice(dc, e, w, cx, cy, s, t, on); break;
                 case "snap": Snap(dc, w, cx, s, t, on); break;
+                case "honey": Honey(dc, e, w, cx, s, t, on); break;
                 case "dice": Dice(dc, e, w, cx, s, t, on); break;
                 case "money": Coins(dc, e, w, cx, s, t, on); break;
                 case "rose": case "tulip": case "poppy": case "dandelion": case "daisy": case "sunflower": Flowers(dc, e, w, cx, s, t, on); break;
@@ -2907,70 +2910,95 @@ namespace MusikiLyrics
                 Glint(dc, cx + (Rnd(e.Seed, i, 0) - 0.5) * s * (0.8 + 2.2 * p), foot - s * (0.3 + 1.5 * p), s * (0.07 + 0.06 * Rnd(e.Seed, i, 1)), Fade(p) * on * open));
         }
 
-        // Hell: the word is caught in a burning maw; ember eyes open above it and fangs close in from both sides.
+        // One layer of a wall of fire: tongues of uneven height that curl at the tip. high: height at a place from -1 (left end) to 1.
+        static Geometry Blaze(int seed, double cx, double foot, double reach, double step, double t, Func<double, double> high)
+        {
+            int n = Math.Max(3, (int)Math.Round(reach * 2 / step));
+            step = reach * 2 / n;
+            var g = new StreamGeometry();
+            using (var c = g.Open())
+            {
+                double x = cx - reach;
+                c.BeginFigure(new Point(x, foot), true, true);
+                for (int i = 0; i < n; i++, x += step)
+                {
+                    double u = (i + 0.5) / n * 2 - 1, beat = Math.Sin(t * (5 + 3 * Rnd(seed, i, 1)) + i * 2.4), h = high(u) * (0.62 + 0.6 * Rnd(seed, i, 0)) * (1 + 0.16 * beat);
+                    double lean = step * (0.35 * Math.Sin(t * 3.1 + i * 1.3) + 0.5 * (Rnd(seed, i, 2) - 0.5)), tip = x + step / 2 + lean, next = i == n - 1 ? 0 : 0.2 * high((i + 1.0) / n * 2 - 1);
+                    c.BezierTo(new Point(x - step * 0.12, foot - h * 0.42), new Point(x + step * 0.42 - lean * 0.5, foot - h * 0.62), new Point(tip, foot - h), true, true);
+                    c.BezierTo(new Point(tip - lean * 0.2 + step * 0.08, foot - h * 0.66), new Point(x + step * 1.12, foot - h * 0.5), new Point(x + step, foot - next), true, true);
+                }
+            }
+            g.Freeze();
+            return g;
+        }
+
+        static readonly Geometry DevilHorn = Path(true, -0.17, 0.06, -0.12, -0.2, 0.02, -0.34, 0.2, -0.44, 0.38, -0.54, 0.44, -0.72, 0.4, -0.98, 0.62, -0.72, 0.6, -0.42, 0.42, -0.24, 0.28, -0.1, 0.2, 0, 0.19, 0.1, 0.06, 0.16, -0.08, 0.14, -0.17, 0.06);
+
+        // Hell: a wall of fire stands behind the word, the rock below it splits and glows, and horns grow out of its two ends.
         static void Hell(DrawingContext dc, LiveEffect e, Rect w, double cx, double s, double t, double on)
         {
-            double wake = Ease(C(t / 0.35)), flick = 0.85 + 0.15 * Math.Sin(t * 12) * Math.Sin(t * 7.1), chew = 0.5 + 0.5 * Math.Sin(t * 4.2);
-            double reach = w.Width / 2 + s * 0.55, up = w.Y - s * 0.02, low = w.Bottom + s * 0.02;
-            Glow(dc, cx, (up + low) / 2, reach + s * 1.1, s * 1.9, on * wake * 0.5 * flick);
-            int ember = Mix(Hue, 0xFFC040, 0.6), coal = Mix(Hue, 0x180404, 0.72);
-            foreach (int side in new[] { -1, 1 }) // tall flames licking up at the corners of the mouth
-                for (int k = 0; k < 3; k++)
-                {
-                    double x = cx + side * (reach - s * 0.12 + k * s * 0.2), h = s * (1.5 - 0.38 * k) * wake * (0.82 + 0.18 * Math.Sin(t * (7 + k) + k * 2 + side)), lean = Math.Sin(t * 5.1 + k * 1.7 + side) * s * 0.14, b = s * 0.17;
-                    for (int layer = 0; layer < 2; layer++)
-                    {
-                        double q = layer == 0 ? 1 : 0.55;
-                        var g = new StreamGeometry();
-                        using (var c = g.Open())
-                        {
-                            c.BeginFigure(new Point(x, low + s * 0.16), true, true);
-                            c.BezierTo(new Point(x - b * 2 * q, low), new Point(x - b * q - lean * 0.6, low - h * q * 0.55), new Point(x + lean * q, low - h * q), true, true);
-                            c.BezierTo(new Point(x + b * q - lean * 0.6, low - h * q * 0.6), new Point(x + b * 2 * q, low), new Point(x, low + s * 0.16), true, true);
-                        }
-                        g.Freeze();
-                        dc.DrawGeometry(Flat(layer == 0 ? Hue : ember, on * wake * (layer == 0 ? 0.85 : 0.95)), null, g);
-                    }
-                }
-            int n = Math.Max(5, (int)Math.Round(reach * 2 / (s * 0.42)));
-            for (int jaw = -1; jaw <= 1; jaw += 2) // -1: upper row, 1: lower row
+            double wake = Ease(C(t / 0.4)), solid = C(t / 0.12) * on, flick = 0.88 + 0.12 * Math.Sin(t * 11) * Math.Sin(t * 7.3), reach = w.Width / 2 + s * 0.75, foot = w.Bottom + s * 0.12;
+            Glow(dc, cx, foot - s * 0.35, reach + s * 0.9, s * 2, 0xFF3A10, on * wake * 0.5 * flick);
+            if (!Scene.Bright) Emit(e, 5, 1.9, (i, p) => // smoke above the fire
+                Glow(dc, cx + (Rnd(e.Seed, i, 0) - 0.5) * reach * 1.7 + Math.Sin(p * 3 + i) * s * 0.2, foot - s * (1.5 + 1.1 * p), s * (0.6 + 0.6 * p), s * (0.4 + 0.5 * p), 0x1C0C0C, Fade(p) * on * wake * 0.6));
+            // Tall at both ends and low in the middle: the letters stay readable.
+            Func<double, double> rise = u => s * wake * (0.4 + 1.3 * Math.Pow(Math.Abs(u), 3)) * (1 - 0.55 * Math.Pow(Math.Abs(u), 14));
+            dc.DrawGeometry(Flat(0x7A0E08, solid), null, Blaze(e.Seed, cx, foot, reach, s * 0.5, t, u => rise(u) * 1.25));
+            dc.DrawGeometry(Flat(0xC4230C, solid), null, Blaze(e.Seed + 11, cx, foot, reach - s * 0.05, s * 0.42, t * 1.1 + 2, u => rise(u) * 0.95));
+            dc.DrawGeometry(Flat(0xF26A14, solid), null, Blaze(e.Seed + 23, cx, foot, reach - s * 0.12, s * 0.34, t * 1.25 + 4, u => rise(u) * 0.6));
+            dc.DrawGeometry(Flat(0xFFC83C, solid), null, Blaze(e.Seed + 37, cx, foot, reach - s * 0.18, s * 0.27, t * 1.4 + 1, u => rise(u) * 0.3));
+
+            // The rock: an uneven slab, its cracks open and glow.
+            double half = reach + s * 0.12;
+            int n = Math.Max(6, (int)Math.Round(half * 2 / (s * 0.3)));
+            var rock = new StreamGeometry();
+            using (var c = rock.Open())
             {
-                double gum = (jaw < 0 ? up : low) + jaw * s * (0.42 * (1 - wake) + 0.07 * chew);
-                var row = new StreamGeometry();
-                using (var c = row.Open())
+                c.BeginFigure(new Point(cx - half, foot + s * 0.04), true, true);
+                for (int i = 1; i < n; i++) c.LineTo(new Point(cx - half + half * 2 * (i + 0.4 * (Rnd(e.Seed, i, 4) - 0.5)) / n, foot - s * (0.02 + 0.13 * Rnd(e.Seed, i, 5))), true, true);
+                c.LineTo(new Point(cx + half, foot + s * 0.04), true, true);
+                for (int i = n - 1; i > 0; i--)
                 {
-                    c.BeginFigure(new Point(cx - reach, gum - jaw * s * 0.05), true, true);
-                    for (int i = 0; i < n; i++)
-                    {
-                        double x0 = cx - reach + reach * 2 * i / n, x1 = cx - reach + reach * 2 * (i + 1) / n, u = (i + 0.5) / n * 2 - 1;
-                        double fang = s * (0.2 + 0.1 * Rnd(e.Seed, i, jaw + 1) + (Math.Abs(Math.Abs(u) - 0.72) < 1.0 / n ? 0.24 : 0));
-                        c.LineTo(new Point((x0 + x1) / 2, gum - jaw * fang), true, true);
-                        c.LineTo(new Point(x1, gum), true, true);
-                    }
-                    c.BezierTo(new Point(cx + reach * 0.6, gum + jaw * s * 0.3), new Point(cx - reach * 0.6, gum + jaw * s * 0.3), new Point(cx - reach, gum - jaw * s * 0.05), true, true);
+                    double u = (double)i / n * 2 - 1;
+                    c.LineTo(new Point(cx + half * u, foot + s * (0.08 + (0.2 + 0.14 * Rnd(e.Seed, i, 6)) * (1 - u * u))), true, true);
                 }
-                row.Freeze();
-                dc.DrawGeometry(Flat(coal, on * wake), Round(Hue, on * wake * flick, s * 0.05), row);
             }
-            double lid = Soft((t - 0.12) / 0.3) * (Math.Sin(t * 1.9 + 1) > 0.985 ? 0.15 : 1), apart = Math.Min(s * 0.95, Math.Max(s * 0.55, w.Width * 0.24));
-            foreach (int side in new[] { -1, 1 })
-                At(dc, cx + side * apart, up - s * 0.62, s * 0.62, side * 16, side, () =>
-                {
-                    double o = Math.Max(0.02, lid);
-                    var eye = new StreamGeometry(); // slanted and angry, narrow toward the middle
-                    using (var c = eye.Open())
+            rock.Freeze();
+            dc.DrawGeometry(Flat(0x1E0B0A, solid), Round(0x5A1A10, solid, s * 0.025), rock);
+            dc.PushClip(rock);
+            double open = Soft((t - 0.1) / 0.45);
+            for (int i = 0; i < n; i += 2) // jagged, forking and of uneven length
+            {
+                double x = cx - half + half * 2 * (i + 0.3 + 0.9 * Rnd(e.Seed, i, 7)) / n, y = foot - s * 0.14, heat = 0.75 + 0.25 * Math.Sin(t * 5 + i * 1.9);
+                var crack = new StreamGeometry();
+                using (var c = crack.Open())
+                    for (int fork = 0; fork < 2; fork++)
                     {
-                        c.BeginFigure(new Point(-0.5, 0.12), true, true);
-                        c.BezierTo(new Point(-0.2, -0.1 * o), new Point(0.2, -0.34 * o), new Point(0.52, -0.22 * o), true, true);
-                        c.BezierTo(new Point(0.42, 0.18 * o), new Point(0, 0.34 * o), new Point(-0.5, 0.12), true, true);
+                        double px = x, py = y;
+                        c.BeginFigure(new Point(px, py), false, false);
+                        for (int k = 0; k < 4; k++)
+                        {
+                            px += s * ((k % 2 == 0 ? 0.09 : -0.05) * (fork == 0 ? 1 : -1.5) + 0.1 * (Rnd(e.Seed, i * 7 + k, 8 + fork) - 0.5)) * open;
+                            py += s * (0.06 + 0.07 * Rnd(e.Seed, i * 7 + k, 10)) * open;
+                            c.LineTo(new Point(px, py), true, true);
+                        }
                     }
-                    eye.Freeze();
-                    dc.DrawGeometry(Flat(ember, on * wake), Round(Hue, on * wake * flick, 0.08), eye);
-                    dc.PushClip(eye);
-                    dc.DrawEllipse(Flat(0x1A0402, on * wake), null, new Point(0.06 + Math.Sin(t * 1.6) * 0.08 * side, 0), 0.055, 0.3);
-                    dc.Pop();
+                crack.Freeze();
+                dc.DrawGeometry(null, Round(0xD8300A, on * open * heat, s * 0.075), crack);
+                dc.DrawGeometry(null, Round(0xFFB43C, on * open * heat, s * 0.03), crack);
+            }
+            dc.Pop();
+
+            // Horns behind the first and the last letter.
+            double grow = Pop01((t - 0.15) / 0.45);
+            foreach (int side in new[] { -1, 1 })
+                At(dc, cx + side * (w.Width / 2 - s * 0.02), w.Y + s * 0.36, s * 0.85 * Math.Max(0.01, grow), side * 8, side, () =>
+                {
+                    dc.DrawGeometry(Flat(0x3A0A0A, on * C(grow * 3)), Round(0xFF6A2A, on * C(grow * 3) * flick, 0.045), DevilHorn);
+                    foreach (double k in new[] { 0.0, 0.13, 0.26 }) dc.DrawGeometry(null, Round(0xA02A14, on * C(grow * 3), 0.03), Curve(-0.1 + k * 0.75, -0.06 - k * 1.1, 0 + k * 0.8, 0.01 - k, 0.1 + k * 0.85, 0.01 - k * 0.95, 0.19 + k * 0.9, -0.04 - k * 0.9));
                 });
-            Emit(e, 14, 1.2, (i, p) => Dot(dc, cx + (Rnd(e.Seed, i, 0) - 0.5) * (2 * reach + s * 0.6) + Math.Sin(p * 8 + i) * s * 0.12, low - p * 2.5 * s, s * (0.022 + 0.026 * Rnd(e.Seed, i, 2)) * (1 - 0.5 * p), ember, Fade(p) * on * 0.9));
+            Emit(e, 16, 1.4, (i, p) => // embers
+                Dot(dc, cx + (Rnd(e.Seed, i, 0) - 0.5) * 2 * reach + Math.Sin(p * 7 + i) * s * 0.14, foot - p * s * (1.6 + 1.2 * Rnd(e.Seed, i, 1)), s * (0.02 + 0.028 * Rnd(e.Seed, i, 2)) * (1 - 0.6 * p), Mix(0xFFD060, 0xFF4A10, p), Fade(p) * on));
         }
 
         // Poison: sticky drops run down from the letters; a skull rises from the fumes and rattles its jaw.

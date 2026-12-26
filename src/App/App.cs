@@ -18,7 +18,7 @@ using WF = System.Windows.Forms;
 [assembly: System.Reflection.AssemblyTitle("Musiki-Lyrics")]
 [assembly: System.Reflection.AssemblyProduct("Musiki-Lyrics")]
 [assembly: System.Reflection.AssemblyDescription("Shows the lyrics of the playing song on the desktop")]
-[assembly: System.Reflection.AssemblyVersion("1.1.3.0")]
+[assembly: System.Reflection.AssemblyVersion("1.1.4.0")]
 
 namespace MusikiLyrics
 {
@@ -75,6 +75,7 @@ namespace MusikiLyrics
                     if (!quiet) lyrics.OpenSettings();
                 };
                 app.Run();
+                if (Remover.Wanted) Remover.Run();
             }
         }
     }

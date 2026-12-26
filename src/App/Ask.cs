@@ -1,4 +1,4 @@
-﻿// The small question that opens when the resting character is double-clicked: should the app be closed?
+﻿// The small question that opens when the resting character is double-clicked (should the app be closed?) and before the app is removed.
 using System;
 using System.Windows;
 using System.Windows.Controls;
@@ -12,17 +12,19 @@ namespace MusikiLyrics
         static AskWindow open;
         bool closing;
 
-        // near: the character's place on the screen.
-        public static void Show(Rect near, Action quit)
+        // near: the place on the screen that was clicked. title, detail: another question than closing the app.
+        public static void Show(Rect near, Action quit, string title = null, string detail = null)
         {
             if (open != null) { open.Activate(); return; }
-            open = new AskWindow(near, quit);
+            open = new AskWindow(near, quit, title, detail);
             open.Closed += delegate { open = null; };
             open.Show();
             open.Activate();
         }
 
-        public AskWindow(Rect near, Action quit)
+        public AskWindow(Rect near, Action quit) : this(near, quit, null, null) { }
+
+        AskWindow(Rect near, Action quit, string title, string detail)
         {
             Title = Program.Name;
             WindowStyle = WindowStyle.None;
@@ -37,12 +39,14 @@ namespace MusikiLyrics
             FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI");
             FlowDirection = Lang.RightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
 
-            var ask = new TextBlock { Text = string.Format(Lang.T("{0} kapansın mı?"), Program.Name), FontSize = 15, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, MaxWidth = 300, Foreground = Brush(0xECECF1), Margin = new Thickness(0, 0, 0, 14) };
+            var ask = new TextBlock { Text = title ?? string.Format(Lang.T("{0} kapansın mı?"), Program.Name), FontSize = 15, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, MaxWidth = 300, Foreground = Brush(0xECECF1), Margin = new Thickness(0, 0, 0, 14) };
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
             buttons.Children.Add(Choice(Lang.T("Vazgeç"), 0x2B2D39, 0x383B4A, Finish));
-            buttons.Children.Add(Choice(Lang.T("Çıkış"), 0x7C66EE, 0x8E7BF2, () => { Finish(); quit(); }));
+            buttons.Children.Add(Choice(title ?? Lang.T("Çıkış"), 0x7C66EE, 0x8E7BF2, () => { Finish(); quit(); }));
             var all = new StackPanel();
-            all.Children.Add(ask); all.Children.Add(buttons);
+            all.Children.Add(ask);
+            if (detail != null) all.Children.Add(new TextBlock { Text = detail, FontSize = 13, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, MaxWidth = 340, Foreground = Brush(0xA9ACBC), Margin = new Thickness(0, -6, 0, 16) });
+            all.Children.Add(buttons);
             Content = new Border { Background = Brush(0x15161C), BorderBrush = Brush(0x343746), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(14), Padding = new Thickness(20, 16, 20, 16), Child = all };
 
             Loaded += delegate
