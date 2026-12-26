@@ -81,7 +81,11 @@ same place in every other row.
 
 ## Credits
 
-Lyrics come from [lrc.red](https://lrc.red) and [LRCLIB](https://lrclib.net). See [THIRD-PARTY.md](THIRD-PARTY.md).
+Lyrics come from [lrc.red](https://lrc.red) and [LRCLIB](https://lrclib.net). Several ideas, and the beat detection, come from [digit](https://github.com/altugcetin/digit). See [THIRD-PARTY.md](THIRD-PARTY.md).
+
+## Check this out too
+
+**[digit](https://github.com/altugcetin/digit)**, made by a friend: a calm, fast desktop for Linux with a notch, a dock, a menu bar, Spotlight, a lock screen and its own apps. It is written in Rust and runs on Hyprland and niri. If you use Linux, give it a try.
 
 ## License
 
