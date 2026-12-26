@@ -1,5 +1,5 @@
 ﻿// Motions of the lyrics: spring transitions and word motions that vary by line.
-// Ideas inspired by the "lyricwall" part of the digit desktop (github.com/altugcetin/digit, MIT).
+// For the origin of some of the ideas, see THIRD-PARTY.md.
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;

@@ -81,7 +81,7 @@ same place in every other row.
 
 ## Credits
 
-Lyrics come from [lrc.red](https://lrc.red) and [LRCLIB](https://lrclib.net). See [THIRD-PARTY.md](THIRD-PARTY.md). Several ideas come from [digit](https://github.com/altugcetin/digit).
+Lyrics come from [lrc.red](https://lrc.red) and [LRCLIB](https://lrclib.net). See [THIRD-PARTY.md](THIRD-PARTY.md).
 
 ## License
 

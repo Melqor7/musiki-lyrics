@@ -90,7 +90,7 @@ namespace MusikiLyrics
         public static bool Bends(int kind) { return kind != Straight && kind != Corner && !Stacked(kind); }
 
         // Place of a word in the stacked layout. step: its order relative to the sung word (-1 previous, 1 next).
-        // The drum and depth ideas come from wheel.rs and cuts.rs in digit (github.com/altugcetin/digit, MIT).
+        // For the origin of the drum and depth ideas, see THIRD-PARTY.md.
         public static void Slot(int kind, int step, out double y, out double wide, out double high, out double seen)
         {
             int far = Math.Min(3, Math.Abs(step)), side = Math.Sign(step);

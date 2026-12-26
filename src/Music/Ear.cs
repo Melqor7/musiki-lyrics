@@ -44,7 +44,7 @@ namespace MusikiLyrics
     public struct Beat { public bool On; public double Sway, Go, Heft, Bass; }
 
     // Turns drum beats into swaying left and right. Slowly comes to rest without beats.
-    // Adapted from beat.rs in digit (github.com/altugcetin/digit, MIT).
+    // For its origin, see THIRD-PARTY.md.
     public class Ear
     {
         const double Late = 0.4, Swing = 0.52, Rest = 2.5, Pull = 4.6, Fast = 3;

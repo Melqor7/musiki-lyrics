@@ -1,5 +1,5 @@
 ﻿// lrc.red: has the real time of every word for most songs (TTML).
-// The source and the matching idea come from lyrics.rs and ttml.rs in digit (github.com/altugcetin/digit, MIT).
+// For the origin of the source and the matching idea, see THIRD-PARTY.md.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
