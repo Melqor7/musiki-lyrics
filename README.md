@@ -85,7 +85,7 @@ Lyrics come from [lrc.red](https://lrc.red) and [LRCLIB](https://lrclib.net). Se
 
 ## Check this out too
 
-**[digit](https://github.com/altugcetin/digit)**, made by a friend: a calm, fast desktop for Linux with a notch, a dock, a menu bar, Spotlight, a lock screen and its own apps. It is written in Rust and runs on Hyprland and niri. If you use Linux, give it a try.
+**[digit](https://github.com/altugcetin/digit)**, made by a friend: a calm, fast desktop for Linux with a notch, a dock, a menu bar, Spotlight, a lock screen and its own apps. It is written in Rust and runs on Hyprland and niri. If you use Linux, give it a try: [digit.rocks](https://digit.rocks).
 
 ## License
 
