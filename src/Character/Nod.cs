@@ -164,7 +164,7 @@ namespace MusikiLyrics
             Width = size * 4.9; Height = size * 1.4;
             IsHitTestVisible = false; // only on while the mouse is on the resting character
             Cursor = System.Windows.Input.Cursors.Hand;
-            face.Effect = shadow;
+            face.Effect = body.Effect = shadow;
             head.Children.Add(back); head.Children.Add(face); head.Children.Add(top);
             AddVisualChild(stage); AddVisualChild(air); AddVisualChild(body); AddVisualChild(head);
         }
@@ -201,15 +201,14 @@ namespace MusikiLyrics
             stirred = last; // also wakes it up
         }
 
-        // While nodding, on any beat, unless it wears the hair of another artist, it may stand up in a stage light with a black hat on, glide backwards and then lean
+        // While nodding with the black hat on, on any beat, it may stand up on two legs in a stage light, glide backwards and then lean
         // forward as stiff as a board, like a dancer whose shoes are nailed to the floor.
-        const double DanceChance = 0.03, DanceTime = 5.6, Lean = 36, Floor = 1.45, Rise = 0.72;
+        const double DanceChance = 0.03, DanceTime = 5.6, Lean = 28, Floor = 1.08, Rise = 0.3;
         static readonly Random Luck = new Random();
         double danceAt = -9, lastDone = -1, stand, bow, glide;
         bool dancing;
 
         public string Outfit = ""; // costume for the artist of the song, see Effects.CostumeOf
-        bool Hairy { get { return Outfit == "blue hair" || Outfit == "moustache"; } }
 
         public void Dance() { danceAt = last; dancing = true; }
 
@@ -220,19 +219,50 @@ namespace MusikiLyrics
             glide = -1.25 * (Math.Max(0, Math.Min(1, (age - 0.7) / 1.7)) - Effects.Ramp((age - 4.6) / 0.6)) * tint;
             double lit = Math.Min(Effects.Ramp(age / 0.3), 1 - Effects.Ramp((age - DanceTime + 0.4) / 0.4)) * tint, floor = Height / 2 + size * Floor;
             using (DrawingContext dc = stage.RenderOpen())
-                Effects.Spotlight(dc, Width / 2, floor - size * 5, floor + size * 0.02, size * 2.5, size, lit * (0.92 + 0.08 * Math.Sin(age * 23) * Math.Sin(age * 9)));
+                Effects.Spotlight(dc, Width / 2, floor - size * 5, floor + size * 0.02, size * 2.1, size, 0.75 * lit * (0.92 + 0.08 * Math.Sin(age * 23) * Math.Sin(age * 9)));
         }
 
         void Figure(double age)
         {
             double x = Width / 2 + glide * size, floor = Height / 2 + size * Floor;
-            double steps = age > 0.7 && age < 2.4 ? (age - 0.7) / 0.425 : age > 4.6 && age < 5.2 ? (age - 4.6) / 0.3 : 0;
-            using (DrawingContext dc = body.RenderOpen()) Effects.Dancer(dc, x, floor, size, stand, steps, Lean * bow);
             var m = new Matrix();
             m.ScaleAt(1 - 0.24 * stand, 1 - 0.24 * stand, Width / 2, Height / 2);
             m.Translate(glide * size, -Rise * stand * size);
-            m.RotateAt(Lean * bow, x, floor); // around the shoes
+            m.RotateAt(Lean * bow, x, floor); // around the feet
             head.Transform = Fixed(m);
+            Legs(age, m, x, floor);
+        }
+
+        // Two letters U under the face, like the feet in ( ᴗ-ᴗ ) drawings. While gliding, one slides back flat on the floor as the other one is lifted.
+        void Legs(double age, Matrix m, double x, double floor)
+        {
+            bool back = age < 3.5;
+            double begin = back ? 0.6 : 4.5, end = back ? 2.6 : 5.3, steps = Math.Max(0, age - begin) / (back ? 0.4 : 0.27);
+            double stride = Effects.Ramp((age - begin) / 0.2) * (1 - Effects.Ramp((age - end + 0.2) / 0.2));
+            Geometry letter = Glyph("U").Key;
+            Rect b = letter.Bounds;
+            var all = new GeometryGroup { FillRule = FillRule.Nonzero };
+            for (int leg = 0; leg < 2; leg++)
+            {
+                double side = leg == 0 ? -0.46 : 0.46, at = (steps + leg) % 2, way = back ? 1 : -1;
+                double swing = at < 1 ? 1 - 2 * at : 2 * at - 3, lift = at < 1 ? 0 : Math.Sin((at - 1) * Math.PI);
+                Point hip = m.Transform(new Point(Width / 2 + side * size, Height / 2 + size * 0.7));
+                Point foot = new Point(x + (side * 0.76 + swing * 0.13 * way * stride) * size, floor - lift * 0.2 * stride * size);
+                foot = hip + (foot - hip) * stand;
+                double wide = 0.38 * size / b.Width;
+                Vector up = (hip - foot) / b.Height; // only slanted, not turned: the soles stay flat
+                Geometry one = letter.Clone();
+                one.Transform = new MatrixTransform(wide, 0, -up.X, -up.Y, foot.X - wide * (b.X + b.Width / 2) + up.X * b.Bottom, foot.Y + up.Y * b.Bottom);
+                all.Children.Add(one);
+            }
+            all.Freeze();
+            using (DrawingContext dc = body.RenderOpen())
+            {
+                if (stand < 0.05) return;
+                dc.PushOpacity(Math.Min(1, stand * 2));
+                Paint(dc, all, lastDone, x + (lastDone - 0.5) * size * 2.8);
+                dc.Pop();
+            }
         }
 
         static Transform Fixed(Matrix m) { var t = new MatrixTransform(m); t.Freeze(); return t; }
@@ -240,10 +270,10 @@ namespace MusikiLyrics
         void Hat(DrawingContext dc, double age)
         {
             double y = Height / 2 - size * 0.6, gleam = dancing ? (age - 3.2) / 0.7 : 0;
-            if (Outfit == "fedora") { Effects.Fedora(dc, Width / 2, y, size * 2.75, 3, 0.8, gleam, 1); return; } // never takes it off
+            if (Outfit == "fedora") { Effects.Fedora(dc, Width / 2, y, size * 2.05, 3, 0.8, gleam, 1); return; } // never takes it off
             double fall = Math.Min(1, age / 0.3), off = Effects.Ramp((age - DanceTime + 0.4) / 0.4), landed = age - 0.3; // drops onto the head and at the end flies off upwards
             double tall = landed > 0 ? 1 + Math.Exp(-landed * 13) * Math.Sin(landed * 30) * 0.14 : 1;
-            Effects.Fedora(dc, Width / 2, y - size * (1.1 * (1 - fall * fall) + 0.7 * off), size * 2.75, 3 - 8 * (1 - fall) - 10 * off, 0.8 * tall, gleam, Math.Min(1, age / 0.15) * (1 - off) * tint);
+            Effects.Fedora(dc, Width / 2, y - size * (1.1 * (1 - fall * fall) + 0.7 * off), size * 2.05, 3 - 8 * (1 - fall) - 10 * off, 0.8 * tall, gleam, Math.Min(1, age / 0.15) * (1 - off) * tint);
         }
 
         // Hats and hair are drawn once and only moved: they follow the nodding head smoothly, and the ends of the hair swing after it.
@@ -369,7 +399,7 @@ namespace MusikiLyrics
             {
                 lastBeat = beatNow;
                 bool time = rate > 0 && (1 - done) / rate > DanceTime + 0.5; // the lyrics must not cut it short
-                if (playing && !dancing && !Hairy && time && Opacity > 0.6 && now - danceAt > 8 && Luck.NextDouble() < (Outfit == "fedora" ? DanceChance * 4 : DanceChance)) Dance();
+                if (playing && !dancing && Outfit == "fedora" && time && Opacity > 0.6 && now - danceAt > 8 && Luck.NextDouble() < DanceChance) Dance();
                 if (playing && beatNow % 2 == 0 && flying.Count < Most && Opacity > 0.6)
                 {
                     count++;

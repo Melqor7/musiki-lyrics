@@ -63,23 +63,20 @@ If the lyrics are early or late, press **Ctrl+Alt+Down** the moment a line start
 
 The code is plain C# 5 and WPF, because that is what the built-in compiler supports: no `$""` strings and no `?.`.
 
-| File | What is in it |
+| Folder in `src` | What is in it |
 | --- | --- |
-| `App.cs` | The lyrics window, the frame loop, the tray icon |
-| `Effects.cs`, `Heroes.cs`, `Dice.cs`, `Snap.cs`, `Cities.cs` | Word effects and the dictionary of words that trigger them |
-| `Flow.cs`, `Moves.cs` | Lyric motions, outlines, springs, the frame clock |
-| `Lyrics.cs`, `Red.cs` | Finding, matching and timing lyrics |
-| `Media.cs`, `Clock.cs` | The playing song and its position |
-| `Nod.cs`, `Ear.cs` | The character and beat detection |
-| `Colors.cs`, `Scene.cs` | Color words, language detection, wallpaper colors |
-| `Settings.xaml`, `Settings.cs`, `Pick.cs`, `Ask.cs` | The settings screen, the eyedropper and the quit question |
-| `Lang.cs`, `Faces.cs` | Interface translations and fonts |
-| `Mini.cs`, `OpenWindows.cs` | The small window and detection of covering windows |
+| `App` | The lyrics window and frame loop, the tray icon, the small window, detection of covering windows, the quit question |
+| `Settings` | The settings screen, the eyedropper, interface translations and fonts |
+| `Effects` | Word effects and the dictionary of words that trigger them |
+| `Style` | Lyric motions, outlines, springs, color words, wallpaper colors |
+| `Lyrics` | Finding, matching and timing lyrics |
+| `Music` | The playing song, its position and beat detection |
+| `Character` | Musiki, the little character |
 
-**Adding a word to an effect:** the rows at the top of `Effects.cs` look like `"en/fire/fire flames? burn"`: language, effect,
+**Adding a word to an effect:** the rows at the top of `src/Effects/Effects.cs` look like `"en/fire/fire flames? burn"`: language, effect,
 words. `~` adds Turkish suffixes, and a word starting with `!` counts only if the song is in that language.
 
-**Adding interface text:** the key is the Turkish text itself. Add it to the first row of `Lang.cs` and its translation to the
+**Adding interface text:** the key is the Turkish text itself. Add it to the first row of `src/Settings/Lang.cs` and its translation to the
 same place in every other row.
 
 ## Credits

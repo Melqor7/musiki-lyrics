@@ -503,6 +503,87 @@ namespace MusikiLyrics
             });
         }
 
+        static readonly Geometry LaurelLeaf = Path(true, 0, 0, 0.16, -0.26, 0.6, -0.3, 1, 0, 0.6, 0.3, 0.16, 0.26, 0, 0);
+
+        // Hero: a golden star lands above the word in a fan of light and a laurel wreath grows around it, leaf by leaf.
+        static void Honor(DrawingContext dc, LiveEffect e, Rect w, double cx, double cy, double s, double t, double on)
+        {
+            double land = t - 0.26, sy = w.Y - s * 0.38, open = Soft(land / 0.3), breath = 0.85 + 0.15 * Math.Sin(t * 3);
+            Glow(dc, cx, cy - s * 0.3, w.Width / 2 + s * 1.4, s * 1.6, on * (0.2 + 0.2 * open));
+            // The fan of light turns slowly behind the star.
+            if (open > 0)
+                for (int i = 0; i < 12; i++)
+                {
+                    double a = i * Math.PI / 6 + t * 0.22, half = 0.075, far = s * (i % 2 == 0 ? 1.75 : 1.3) * open * breath;
+                    var g = new StreamGeometry();
+                    using (var c = g.Open())
+                    {
+                        c.BeginFigure(new Point(cx, sy), true, true);
+                        c.LineTo(new Point(cx + Math.Cos(a - half) * far, sy + Math.Sin(a - half) * far), true, true);
+                        c.LineTo(new Point(cx + Math.Cos(a + half) * far, sy + Math.Sin(a + half) * far), true, true);
+                    }
+                    g.Freeze();
+                    dc.DrawGeometry(Flat(0xFFE08A, on * 0.2 * open), null, g);
+                }
+            // The wreath: two branches start below the word and reach up beside it.
+            double rx = w.Width / 2 + s * 0.52, ry = s * 0.98, oy = cy + s * 0.02;
+            foreach (int side in new[] { -1, 1 })
+            {
+                int n = Math.Max(9, Math.Min(18, (int)(1.05 * (rx + ry) / (s * 0.24))));
+                double grown = C((t - 0.15) / 0.65);
+                Func<double, Point> at = v => { double a = Math.PI / 2 - side * (0.12 + 1.98 * v); return new Point(cx + Math.Cos(a) * rx, oy + Math.Sin(a) * ry); };
+                var stem = new StreamGeometry();
+                using (var c = stem.Open())
+                {
+                    c.BeginFigure(at(0), false, false);
+                    for (int k = 1; k <= 24; k++) c.LineTo(at(grown * k / 24.0), true, true);
+                }
+                stem.Freeze();
+                dc.DrawGeometry(null, Round(0x9A6A14, on, s * 0.045), stem);
+                for (int k = 0; k <= n; k++)
+                {
+                    double v = k / (double)n, since = grown - v * 0.85, size = Pop(since * 1.6);
+                    if (since <= 0) continue;
+                    Point p = at(v), q = at(v + 0.02);
+                    double way = Math.Atan2(q.Y - p.Y, q.X - p.X) * 180 / Math.PI, sway = Math.Sin(t * 2.2 + k * 0.7) * 3;
+                    int gold = Mix(0xD9971F, 0xFFD667, 0.5 + 0.5 * Math.Sin(t * 2.6 - k * 0.55)); // a shine runs along the branch
+                    foreach (int turn in k == n ? new[] { 0 } : new[] { -38, 38 })
+                        At(dc, p.X, p.Y, s * 0.33 * size, way + turn + sway, 1, () => dc.DrawGeometry(Flat(turn * side > 0 ? gold : Mix(gold, 0x9A6A14, 0.25), on), Round(0x7A4E0C, on, 0.06), LaurelLeaf));
+                }
+            }
+            // The landing: a ring of light and small stars flying off.
+            double burst = C(land / 0.6);
+            if (land > 0 && burst < 1)
+            {
+                dc.DrawEllipse(null, Line(0xFFF3C4, on * (1 - burst), s * 0.09 * (1 - burst) + 0.5), new Point(cx, sy), s * (0.4 + 1.5 * Ease(burst)), s * (0.4 + 1.1 * Ease(burst)));
+                for (int k = 0; k < 9; k++)
+                {
+                    double a = -Math.PI * (0.02 + 0.96 * k / 8.0), far = s * (0.5 + (1.1 + 0.6 * Rnd(e.Seed, k, 4)) * Math.Sqrt(burst));
+                    At(dc, cx + Math.Cos(a) * far * 1.25, sy + Math.Sin(a) * far * 0.8 + s * 0.6 * burst * burst, s * 0.2, burst * 240, 1, () => dc.DrawGeometry(Flat(k % 2 == 0 ? 0xFFE08A : 0xFFFFFF, on * (1 - burst * burst)), null, StarShape));
+                }
+            }
+            // The star falls, spins once around itself and settles.
+            double fall = C(t / 0.26), drop = (1 - fall * fall) * s * 1.9, squash = land > 0 ? 1 + 0.22 * Math.Exp(-land * 7) * Math.Cos(land * 22) : 1;
+            var star = new double[20]; var core = new double[20];
+            for (int k = 0; k < 10; k++)
+            {
+                double r = k % 2 == 0 ? 0.5 : 0.225, a = -Math.PI / 2 + k * Math.PI / 5;
+                star[k * 2] = Math.Cos(a) * r; star[k * 2 + 1] = Math.Sin(a) * r;
+                core[k * 2] = Math.Cos(a) * r * 0.62; core[k * 2 + 1] = Math.Sin(a) * r * 0.62;
+            }
+            At(dc, cx, sy - drop, s * 1.02 * squash * (0.6 + 0.4 * fall), (1 - fall) * -180 + Math.Sin(t * 2) * 4 * open, 1, () =>
+            {
+                dc.DrawGeometry(Flat(0xF2A922, on), Round(Ink0, on, 0.06), Poly(star));
+                for (int k = 0; k < 5; k++) // each point has a bright and a dark side
+                {
+                    double a = -Math.PI / 2 + k * Math.PI * 2 / 5, b = a - Math.PI / 5;
+                    dc.DrawGeometry(Flat(0xFFE79A, on), null, Poly(0, 0, Math.Cos(a) * 0.47, Math.Sin(a) * 0.47, Math.Cos(b) * 0.21, Math.Sin(b) * 0.21));
+                }
+                double flash = (t * 0.8 + 0.4) % 1.6;
+                if (flash < 0.5 && open > 0) dc.DrawGeometry(Flat(0xFFFFFF, on * 0.7 * Math.Sin(flash / 0.5 * Math.PI)), null, Poly(core));
+            });
+        }
+
         // Hulk: two green fists take turns punching up through the ground and the word jumps with every blow.
         static void Smash(DrawingContext dc, LiveEffect e, Rect w, double cx, double cy, double s, double t, double on)
         {

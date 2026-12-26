@@ -108,6 +108,16 @@ namespace MusikiLyrics
         }
 
         public static bool PerLetter(int kind) { return kind == Hop || kind == Float || kind == Swell || kind == Ripple || kind == Elastic; } // letters move one by one without bending
+        // Between two bends such a flow can be followed by moving and turning the whole word, which costs far less than drawing the letters again.
+        public static bool Rides(int kind) { return kind == Wave || kind == Arc || kind == Hill; }
+        // heavy: an outline that is expensive to draw. For how many frames a word may ride before the bend it is missing could be seen. The wave moves on by itself, so its wide words need drawing more often.
+        public static int Ride(int kind, double wide, double size, bool sung, bool heavy)
+        {
+            if (kind != Wave) return sung ? 4 : 8;
+            double turn = 2 * Math.PI / (size * 8.5), off = 0.5 * 0.38 * size * turn * turn * wide * wide / 4 * 2.6 / 60; // what the ends miss per frame, in pixels
+            return Math.Max(1, Math.Min(sung ? 4 : 8, (int)((sung ? 1.2 : 2.7) * (heavy ? 1.6 : 1) / Math.Max(0.01, off))));
+        }
+        public static double Slope(int kind, double x, double size, double half, double t, double damp) { return Math.Atan((Y(kind, x + 0.5, size, half, t) - Y(kind, x - 0.5, size, half, t)) * damp) * 180 / Math.PI; }
         public static bool Still(int kind) { return kind == Arc || kind == Hill || kind == Lens; } // changes only when the text slides
 
         // Height of the path at x. x: distance from the middle of the area, half: half the width the text spreads over.
@@ -132,16 +142,103 @@ namespace MusikiLyrics
         }
     }
 
+    // The letters of a word cut into points. Computing them takes milliseconds, so the sung and the unsung copy share them,
+    // and those of the next line are prepared ahead of time, a word at a time.
+    public class Cut
+    {
+        public double Width, Height;
+        public readonly List<Point[]> Shapes = new List<Point[]>();
+        public readonly List<double> LetterX = new List<double>();
+        public readonly List<int> LetterNo = new List<int>();
+        public readonly List<int[]> Rough = new List<int[]>();
+
+        static readonly Dictionary<string, Cut> made = new Dictionary<string, Cut>();
+        static readonly Queue<string> order = new Queue<string>();
+
+        static string Key(string text, FontFamily font, double size, bool merged) { return text + "\n" + font.Source + "\n" + size.ToString("R") + merged; }
+        static readonly HashSet<string> under = new HashSet<string>(); // being cut in the background right now
+
+        public static Cut Of(string text, FontFamily font, double size, bool merged)
+        {
+            string key = Key(text, font, size, merged);
+            Cut c;
+            lock (made) if (made.TryGetValue(key, out c)) return c;
+            return Keep(key, new Cut(text, font, size, merged));
+        }
+
+        // Cuts the word on another thread, so that it is there when it is needed. The result is only numbers, tied to no thread.
+        public static void Ahead(string text, FontFamily font, double size, bool merged)
+        {
+            string key = Key(text, font, size, merged);
+            lock (made) if (made.ContainsKey(key) || !under.Add(key)) return;
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate
+            {
+                try { Keep(key, new Cut(text, font, size, merged)); }
+                catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex); } // it is cut when needed instead
+                finally { lock (made) under.Remove(key); }
+            });
+        }
+
+        static Cut Keep(string key, Cut c)
+        {
+            lock (made)
+            {
+                if (made.ContainsKey(key)) return made[key];
+                if (order.Count >= 60) made.Remove(order.Dequeue());
+                order.Enqueue(key);
+                return made[key] = c;
+            }
+        }
+
+        Cut(string text, FontFamily font, double size, bool merged)
+        {
+            var ft = new FormattedText(text, System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
+                new Typeface(font, FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal), size, Brushes.White, 1);
+            Width = ft.WidthIncludingTrailingWhitespace + 2 * BentText.PadX;
+            Height = ft.Height + 2 * BentText.PadY;
+            var origin = new Point(BentText.PadX, BentText.PadY);
+            var letters = new List<Rect>();
+            for (int i = 0; i < text.Length; i++)
+            {
+                Geometry g = ft.BuildHighlightGeometry(origin, i, 1);
+                letters.Add(g == null ? Rect.Empty : g.Bounds);
+            }
+            double step = size * 0.09; // let long straight edges bend too
+            // If there will be an outline, overlapping parts of a letter are merged, otherwise lines would show inside it.
+            Geometry built = ft.BuildGeometry(origin);
+            foreach (PathFigure f in (merged ? built.GetOutlinedPathGeometry(0.1, ToleranceType.Absolute).GetFlattenedPathGeometry(0.3, ToleranceType.Absolute) : built.GetFlattenedPathGeometry(0.3, ToleranceType.Absolute)).Figures)
+            {
+                var pts = new List<Point> { f.StartPoint };
+                foreach (PathSegment s in f.Segments)
+                {
+                    var line = s as LineSegment; var many = s as PolyLineSegment;
+                    if (line != null) BentText.Add(pts, line.Point, step);
+                    else if (many != null) foreach (Point p in many.Points) BentText.Add(pts, p, step);
+                }
+                BentText.Add(pts, f.StartPoint, step);
+                double lo = double.MaxValue, hi = double.MinValue;
+                foreach (Point p in pts) { lo = Math.Min(lo, p.X); hi = Math.Max(hi, p.X); }
+                double mid = (lo + hi) / 2, x = mid; int no = 0;
+                for (int i = 0; i < letters.Count; i++)
+                    if (!letters[i].IsEmpty && mid >= letters[i].Left && mid <= letters[i].Right) { x = (letters[i].Left + letters[i].Right) / 2; no = i; break; }
+                Shapes.Add(pts.ToArray()); LetterX.Add(x); LetterNo.Add(no);
+            }
+            foreach (Point[] s in Shapes) Rough.Add(BentText.Needed(s, 0.45, size * 0.4));
+        }
+    }
+
     // Text whose letter points can be moved one by one. Its size equals that of normal text with room for the shadow.
     public class BentText : FrameworkElement
     {
-        const double PadX = 10, PadY = 15;
+        internal const double PadX = 10, PadY = 15;
         readonly Pen[] shade; // instead of a soft shadow: computing blur on every frame is expensive
 
-        readonly List<Point[]> shapes = new List<Point[]>();
-        readonly List<double> letterX = new List<double>(); // middle of the letter each shape belongs to
-        readonly List<int> letterNo = new List<int>();
-        readonly DrawingGroup picture = new DrawingGroup();
+        readonly List<Point[]> shapes;
+        readonly List<double> letterX; // middle of the letter each shape belongs to
+        readonly List<int> letterNo;
+        readonly DrawingVisual picture = new DrawingVisual();
+        readonly DrawingVisual dim; // the shadow or the neon light: soft anyway, so it is drawn at half the resolution, and less often while the text moves
+        int behind = 9;             // how many shapes the shadow is behind
         readonly Brush fill;
         readonly bool shadow;
         readonly double width, height, size;
@@ -214,9 +311,7 @@ namespace MusikiLyrics
         {
             if (top)
             {
-                if (Is(Outline.Neon)) // the light comes on with the coloring; the inside of the letter stays light to keep its shape clear
-                    for (int i = 0; i < 5; i++)
-                        dc.DrawGeometry(null, Rim(Outline.Neon, new[] { 0.5, 0.38, 0.27, 0.17, 0.065 }[i], new[] { 0.06, 0.09, 0.14, 0.24, 1 }[i]), i < 4 ? halo : g);
+                if (Is(Outline.Neon)) dc.DrawGeometry(null, Rim(Outline.Neon, 0.065), g); // the inside of the letter stays light to keep its shape clear
                 dc.DrawGeometry(fill, Is(Outline.Hollow) && rims[Outline.Hollow] != null && !Is(Outline.Neon) ? Rim(Outline.Hollow, 0.062) : null, g);
                 return;
             }
@@ -267,44 +362,15 @@ namespace MusikiLyrics
             shade = Is(Outline.Neon) ? new Pen[0] : !plain ? new[] { Edge(4, 95) } : new[] { Edge(7 + more, 45), Edge(3 + more, 95) };
             CacheMode = kept = new BitmapCache(sharp); // do not redraw on frames where the shape has not changed
             this.fill = fill; this.shadow = shadow; this.size = size;
-            var ft = new FormattedText(text, System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
-                new Typeface(font, FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal), size, fill, 1);
-            width = ft.WidthIncludingTrailingWhitespace + 2 * PadX;
-            height = ft.Height + 2 * PadY;
-            var origin = new Point(PadX, PadY);
-            var letters = new List<Rect>();
-            for (int i = 0; i < text.Length; i++)
-            {
-                Geometry g = ft.BuildHighlightGeometry(origin, i, 1);
-                letters.Add(g == null ? Rect.Empty : g.Bounds);
-            }
-            double step = size * 0.09; // let long straight edges bend too
-            // If there will be an outline, overlapping parts of a letter are merged, otherwise lines would show inside it.
-            Geometry built = ft.BuildGeometry(origin);
-            foreach (PathFigure f in (!plain ? built.GetOutlinedPathGeometry(0.1, ToleranceType.Absolute).GetFlattenedPathGeometry(0.3, ToleranceType.Absolute) : built.GetFlattenedPathGeometry(0.3, ToleranceType.Absolute)).Figures)
-            {
-                var pts = new List<Point> { f.StartPoint };
-                foreach (PathSegment s in f.Segments)
-                {
-                    var line = s as LineSegment; var many = s as PolyLineSegment;
-                    if (line != null) Add(pts, line.Point, step);
-                    else if (many != null) foreach (Point p in many.Points) Add(pts, p, step);
-                }
-                Add(pts, f.StartPoint, step);
-                double lo = double.MaxValue, hi = double.MinValue;
-                foreach (Point p in pts) { lo = Math.Min(lo, p.X); hi = Math.Max(hi, p.X); }
-                double mid = (lo + hi) / 2, x = mid; int no = 0;
-                for (int i = 0; i < letters.Count; i++)
-                    if (!letters[i].IsEmpty && mid >= letters[i].Left && mid <= letters[i].Right) { x = (letters[i].Left + letters[i].Right) / 2; no = i; break; }
-                shapes.Add(pts.ToArray()); letterX.Add(x); letterNo.Add(no);
-            }
-            if (shadow) foreach (Point[] s in shapes) rough.Add(Needed(s, 0.45, size * 0.4));
-            if (top && Is(Outline.Neon)) halo = Trace(null, 3);
+            Cut cut = Cut.Of(text, font, size, !plain);
+            width = cut.Width; height = cut.Height; shapes = cut.Shapes; letterX = cut.LetterX; letterNo = cut.LetterNo; rough = cut.Rough;
+            if (shadow && shade.Length > 0 || top && Is(Outline.Neon)) { dim = new DrawingVisual { CacheMode = new BitmapCache(sharp * 0.5) }; AddVisualChild(dim); }
+            AddVisualChild(picture);
             Draw(Trace(null));
         }
 
         // The points that matter: those in between lie within the given distance of a straight line. Edges stay short enough to bend.
-        static int[] Needed(Point[] all, double near, double longest)
+        internal static int[] Needed(Point[] all, double near, double longest)
         {
             var keep = new List<int> { 0 };
             for (int from = 0; from < all.Length - 1; )
@@ -324,9 +390,9 @@ namespace MusikiLyrics
             }
             return keep.ToArray();
         }
-        readonly List<int[]> rough = new List<int[]>();
+        readonly List<int[]> rough;
 
-        static void Add(List<Point> pts, Point to, double step)
+        internal static void Add(List<Point> pts, Point to, double step)
         {
             Point from = pts[pts.Count - 1];
             int n = Math.Min(40, (int)(Math.Abs(to.X - from.X) / step));
@@ -335,11 +401,10 @@ namespace MusikiLyrics
         }
 
         protected override Size MeasureOverride(Size available) { return new Size(width, height); }
-        protected override void OnRender(DrawingContext dc) { dc.DrawDrawing(picture); }
+        protected override int VisualChildrenCount { get { return dim == null ? 1 : 2; } }
+        protected override Visual GetVisualChild(int i) { return dim != null && i == 0 ? dim : picture; }
 
         Func<int, Point, Point> moved; // the mapping that gave the last shape
-        Geometry soft;                 // shape for the shadow: no more points than its outline needs
-        Geometry halo;                 // shape with fewer points for the neon light: it is blurry, so nobody notices, and it is cheap to draw
 
         // skip: takes one point in so many; 0: only the points that matter.
         Geometry Trace(Func<int, Point, Point> move, int skip = 1)
@@ -365,23 +430,45 @@ namespace MusikiLyrics
             return g;
         }
 
+        public double Tilt { get; private set; } // slope of the path in the middle of the word when it was last bent
+        int drawnAt, between = 1000;
+        public bool Moving { get { return between < 90 && Environment.TickCount - drawnAt < 130; } } // being redrawn all the time; an image of the whole word would not last
+
         void Draw(Geometry g)
         {
-            if (shadow && shade.Length > 0 && (g != shape || soft == null)) soft = Trace(moved, 0);
+            between = Environment.TickCount - drawnAt;
+            drawnAt = Environment.TickCount;
+            if (dim != null && g != shape && ++behind > (top ? 4 : 2)) Shade();
             shape = g;
-            using (DrawingContext dc = picture.Open())
-            {
-                if (shadow) foreach (Pen p in shade) dc.DrawGeometry(null, p, soft);
-                Letters(dc, g);
-            }
+            using (DrawingContext dc = picture.RenderOpen()) Letters(dc, g);
         }
+
+        void Shade()
+        {
+            behind = 1;
+            if (top) // the light comes on with the coloring
+            {
+                Geometry halo = Trace(moved, 3); // fewer points: it is blurry, so nobody notices, and it is cheap to draw
+                using (DrawingContext dc = dim.RenderOpen())
+                    for (int i = 0; i < 4; i++) dc.DrawGeometry(null, Rim(Outline.Neon, new[] { 0.5, 0.38, 0.27, 0.17 }[i], new[] { 0.06, 0.09, 0.14, 0.24 }[i]), halo);
+                return;
+            }
+            Geometry soft = Trace(moved, 0); // no more points than the outline needs
+            using (DrawingContext dc = dim.RenderOpen()) foreach (Pen p in shade) dc.DrawGeometry(null, p, soft);
+        }
+
+        public bool Loose; // the coloring is crossing it: its look changes on every frame
 
         void Keep(bool on, BentText twin)
         {
             BitmapCache mode = on ? kept : null;
             if (CacheMode != mode) CacheMode = mode;
-            if (twin != null && twin.CacheMode != (on ? twin.kept : null)) twin.CacheMode = on ? twin.kept : null;
+            if (twin == null) return;
+            mode = on && !twin.Loose ? twin.kept : null;
+            if (twin.CacheMode != mode) twin.CacheMode = mode;
         }
+
+        public void Loosen(bool on) { if (Loose == on) return; Loose = on; CacheMode = on ? null : kept; }
 
         // Sharpness: raised when the word's turn comes.
         public double Sharp { get { return kept.RenderAtScale; } set { kept.RenderAtScale = value; } }
@@ -398,7 +485,7 @@ namespace MusikiLyrics
         // crest: position of the line's wave crest within the text; added on top of any flow.
         // x: distance from the middle of the text to the middle of the area. pen: where the coloring is within the text; negative if it is not running.
         // twin: the colored copy of the same text; takes the same shape.
-        public void Bend(int kind, double x, double scale, double half, double t, double pen, double damp, BentText twin, double crest = double.NaN)
+        public void Bend(int kind, double x, double scale, double half, double t, double pen, double damp, BentText twin, double crest = double.NaN, bool often = true)
         {
             bool rises = kind == Flows.Hop || kind == Flows.Swell || kind == Flows.Ripple || kind == Flows.Elastic;
             if (kind == Flows.Ripple) crest = pen;
@@ -409,12 +496,15 @@ namespace MusikiLyrics
             if ((twin == null || !twinLate) && Math.Abs(x - lastX) < 0.2 && Math.Abs(scale - lastScale) < 0.002 && Math.Abs(pen - lastPen) < 0.3 && (!crested || Math.Abs(crest - lastCrest) < 0.3)
                 && (Flows.Still(kind) || rises || Math.Abs(t - lastT) < 0.001))
             {
-                if (CacheMode == null && ++calm > 10) Keep(true, twin);
+                if (dim != null && behind > 1) Shade(); // it came to rest: the shadow and the light catch up
+                if (twin != null && twin.dim != null && twin.behind > 1) twin.Shade();
+                if (CacheMode == null && ++calm > 2) Keep(true, twin);
                 return;
             }
-            // Drawing constantly changing text to an image first and then to the screen is double work. Outlines are expensive, so they keep the image.
+            // Text that changes on every frame is not worth an image: that would be double work. Outlines are expensive, so they keep the image,
+            // and so does text that is bent only every few frames (often: false).
             calm = 0;
-            if ((style & ~(1 << Outline.Line)) == 0) Keep(false, twin);
+            if ((style & ~(1 << Outline.Line)) == 0) Keep(!often, twin);
             lastX = x; lastScale = scale; lastT = t; lastPen = pen; lastCrest = crest;
             double mid = height / 2, basis = Flows.Y(kind, x, size, half, t);
             Geometry g;
@@ -460,11 +550,12 @@ namespace MusikiLyrics
                 Func<Point, Point> along = path;
                 g = Trace((k, p) => along(crested ? Crested(k, p, crest, mid, damp) : p));
             }
+            Tilt = Flows.Rides(kind) ? Flows.Slope(kind, x, size, half, t, damp) : 0;
             Draw(g);
             twinLate = twin == null;
             if (twin != null)
             {
-                if (twin.halo != null) twin.halo = Trace(moved, 3);
+                twin.moved = moved;
                 twin.Draw(g);
             }
         }

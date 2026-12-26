@@ -50,7 +50,7 @@ namespace MusikiLyrics
             ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
             var c = new HttpClient();
             c.Timeout = TimeSpan.FromSeconds(20);
-            c.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "Musiki-Lyrics/1.1.1 (https://github.com/Melqor7/musiki-lyrics)");
+            c.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "Musiki-Lyrics/1.1.2 (https://github.com/Melqor7/musiki-lyrics)");
             return c;
         }
 

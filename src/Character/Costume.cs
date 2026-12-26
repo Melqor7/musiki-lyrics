@@ -56,54 +56,6 @@ namespace MusikiLyrics
             Glint(dc, x + Math.Cos(a) * along, y + Math.Sin(a) * along, size * 0.18, on * Math.Sin(gleam * Math.PI));
         }
 
-        // A small body for the character: black suit, white shirt and socks, one glittering glove. x, y: the shoes. grown: 0-1. steps: >0 while gliding backwards.
-        internal static void Dancer(DrawingContext dc, double x, double y, double s, double grown, double steps, double lean)
-        {
-            if (grown <= 0.02) return;
-            const int Cloth = 0x17161B, Fold = 0x45434F, Edge = 0xC9C3B6, White = 0xF6F3EA;
-            double on = C(grown * 2);
-            var place = new TransformGroup { Children = { new ScaleTransform(s, s * grown), new TranslateTransform(x, y) } };
-            place.Freeze();
-            dc.PushTransform(place);
-            for (int leg = 0; leg < 2; leg++) // the flat foot slides back while the other one stands on its toes with a bent knee
-            {
-                double at = steps > 0 ? (steps + leg) % 2 : leg == 0 ? 0.9 : 0, reach = steps > 0 ? 0.32 : 0.11, fade = steps > 0 ? 1 : 0;
-                bool flat = at < 1;
-                double foot = steps > 0 ? (flat ? reach - 2 * reach * at : -reach + 2 * reach * (at - 1)) : leg == 0 ? -reach : reach;
-                double heel = flat ? 0 : Math.Sin(Math.Min(1, (at - 1) * 1.3) * Math.PI) * 0.2 * fade + 0.03;
-                double tilt = lean * Math.PI / 180, side = leg == 0 ? -0.1 : 0.1, hip = side * Math.Cos(tilt) + 0.8 * Math.Sin(tilt), top = side * Math.Sin(tilt) - 0.8 * Math.Cos(tilt); // the shoes stay flat on the floor
-                double ankle = foot - 0.06, up = -0.12 - heel, knee = (hip + ankle) / 2 + 0.02 + heel * 0.9;
-                Geometry limb = steps <= 0 ? Path(false, hip, top, hip, top, ankle, up - 0.17, ankle, up - 0.17) : Path(false, hip, top, hip * 0.8 + knee * 0.2, top * 0.85, knee, -0.62, knee, -0.48, knee, -0.38, ankle, -0.38, ankle, up - 0.17);
-                dc.DrawGeometry(null, Round(Edge, on * 0.85, 0.25), limb);
-                dc.DrawGeometry(null, Round(Cloth, on, 0.21), limb);
-                dc.DrawGeometry(Flat(White, on), null, Poly(ankle - 0.075, up - 0.16, ankle + 0.075, up - 0.16, ankle + 0.075, up + 0.03, ankle - 0.075, up + 0.03));
-                Geometry shoe = Path(true, ankle - 0.1, up + 0.01, ankle - 0.13, up + 0.08, ankle - 0.12, -heel, ankle - 0.08, -heel, ankle + 0.06, -heel * 0.5, foot + 0.12, 0, foot + 0.24, 0, foot + 0.3, -0.07, foot + 0.14, -0.1, ankle + 0.08, up + 0.01);
-                dc.DrawGeometry(Flat(Cloth, on), Round(Edge, on * 0.85, 0.022), shoe);
-            }
-            dc.PushTransform(new RotateTransform(lean));
-            double sway = steps > 0 ? Math.Sin(steps * Math.PI) * 0.12 : 0;
-            Action<double, double> arm = (side, hand) =>
-            {
-                Geometry sleeve = Path(false, side * 0.3, -1.4, side * 0.46, -1.3, side * 0.5 + hand * 0.4, -1.1, side * 0.46 + hand, -0.92);
-                dc.DrawGeometry(null, Round(Edge, on * 0.85, 0.215), sleeve);
-                dc.DrawGeometry(null, Round(Cloth, on, 0.175), sleeve);
-            };
-            arm(-1, -sway);
-            dc.DrawEllipse(Flat(0xE8C3A0, on), Round(Edge, on * 0.6, 0.015), new Point(-0.46 - sway, -0.8), 0.075, 0.085);
-            // jacket, open over a white shirt
-            Geometry coat = Path(true, -0.16, -1.56, -0.36, -1.54, -0.42, -1.44, -0.38, -1.3, -0.32, -1.1, -0.34, -0.9, -0.36, -0.7, -0.12, -0.66, 0.12, -0.66, 0.36, -0.7, 0.34, -0.9, 0.32, -1.1, 0.38, -1.3, 0.42, -1.44, 0.36, -1.54, 0.16, -1.56);
-            dc.DrawGeometry(Flat(Cloth, on), Round(Edge, on * 0.85, 0.024), coat);
-            dc.DrawGeometry(Flat(White, on), null, Poly(-0.13, -1.56, 0.13, -1.56, 0.03, -1.02, -0.03, -1.02));
-            dc.DrawGeometry(Flat(Cloth, on), null, Poly(-0.035, -1.54, 0.035, -1.54, 0.045, -1.2, 0, -1.12, -0.045, -1.2));
-            dc.DrawGeometry(null, Round(Fold, on, 0.022), Path(false, -0.15, -1.54, -0.2, -1.4, -0.12, -1.2, -0.03, -1.0, -0.03, -0.9, -0.03, -0.8, -0.03, -0.7));
-            dc.DrawGeometry(null, Round(Fold, on, 0.022), Path(false, 0.15, -1.54, 0.2, -1.4, 0.12, -1.2, 0.03, -1.0));
-            arm(1, sway);
-            Point glove = new Point(0.46 + sway, -0.8);
-            dc.DrawEllipse(Flat(White, on), Round(0xB9B4A8, on, 0.018), glove, 0.1, 0.115);
-            Glint(dc, glove.X + 0.03, glove.Y - 0.03, 0.16, on * (0.5 + 0.5 * Math.Sin(steps * 5 + x * 0.1)));
-            dc.Pop(); dc.Pop();
-        }
-
         internal static double Ramp(double x) { return Soft(x); }
 
         // ---- Costumes. To add one: name the artist here (lowercase letters without accents) and draw it in Wear. ----
@@ -131,11 +83,9 @@ namespace MusikiLyrics
             if (what.Length == 0) return;
             dc.PushTransform(new MatrixTransform(s, 0, 0, s, x, y));
             if (what == "blue hair")
-                if (front) Fringe(dc); else { Hair(dc, Night, 0x5F7CC8, 0x4F86EE, 2.0, 2.3, 0.95, 0, 1); Sides(dc); }
+                if (front) Fringe(dc); else { Hair(dc, Night, 0x5F7CC8, 0x4F86EE, 2.0, 2.3, 0.95, 0); Sides(dc); }
             if (what == "moustache")
-                if (front) Parting(dc); else { Hair(dc, Brown, 0x9C8068, 0x8A6850, 1.62, 2.75, 1.12, 1, 1); Necklace(dc); }
-            if (what == "fedora")
-                if (front) Curl(dc); else Hair(dc, Raven, 0x8D8A99, 0x55525F, 1.2, 2.2, 0.5, 0.7, 0.5); // the hat covers the crown
+                if (front) Parting(dc); else { Hair(dc, Brown, 0x9C8068, 0x8A6850, 1.62, 2.75, 1.12, 1); Necklace(dc); }
             dc.Pop();
         }
 
@@ -148,12 +98,12 @@ namespace MusikiLyrics
             return b;
         }
         static readonly Brush Night = Dye(-1.6, 1.95, 0x101118, 0x12172A, 0x182C62, 0x2654B4, 0x3F7DE2), Brown = Dye(-1.6, 1.6, 0x1C120F, 0x33221A, 0x4E3528, 0x5E4232),
-            Raven = Dye(-1.2, 1.1, 0x0B0A0F, 0x17161D, 0x24222C), FringeDye = Dye(-1.6, -0.25, 0x101118, 0x16203F, 0x234A9E, 0x3A74D8);
+            FringeDye = Dye(-1.6, -0.25, 0x101118, 0x16203F, 0x234A9E, 0x3A74D8);
 
         // Long hair around the face, both halves alike. wide: how far it flares out. open: how high the forehead is. curl: 0 straight, 1 wavy with round ends.
-        static void Hair(DrawingContext dc, Brush dye, int edge, int shine, double length, double wide, double open, double curl, double crown)
+        static void Hair(DrawingContext dc, Brush dye, int edge, int shine, double length, double wide, double open, double curl)
         {
-            double[] outer = { 0, -1.66 * crown, 0.95, -1.76 * crown, 1.8, -1.45 * crown, 1.98, -0.7 * crown, 2.12 + curl * 0.15, -0.1, wide + curl * 0.32, length * 0.42, wide - curl * 0.12, length };
+            double[] outer = { 0, -1.66, 0.95, -1.76, 1.8, -1.45, 1.98, -0.7, 2.12 + curl * 0.15, -0.1, wide + curl * 0.32, length * 0.42, wide - curl * 0.12, length };
             double[] inner = { 0, -open, 0.65, -open + 0.02, 1.38, -0.28 - open * 0.3, 1.52, -0.05, 1.68, 0.3, 1.72 + curl * 0.1, length * 0.55, 1.42 - curl * 0.1, length * 0.92 };
             Func<double, int, double> mid = (q, k) => outer[k] + (inner[k] - outer[k]) * q;
             var all = new List<double>(outer);
@@ -185,8 +135,8 @@ namespace MusikiLyrics
                             bool lit = k % 3 == 0;
                             dc.DrawGeometry(null, Round(lit ? shine : 0x07070A, lit ? 0.5 : 0.33, lit ? 0.022 : 0.03), Path(false, line));
                         }
-                        if (crown == 1) dc.DrawGeometry(null, Round(shine, 0.3, 0.13), Path(false, 0.4, -1.5, 0.95, -1.56, 1.5, -1.35, 1.74, -0.8)); // soft shine on the crown
-                        if (crown == 1) dc.DrawGeometry(null, Round(0xFFFFFF, 0.22, 0.035), Path(false, 0.55, -1.52, 1.0, -1.54, 1.45, -1.34, 1.66, -0.95));
+                        dc.DrawGeometry(null, Round(shine, 0.3, 0.13), Path(false, 0.4, -1.5, 0.95, -1.56, 1.5, -1.35, 1.74, -0.8)); // soft shine on the crown
+                        dc.DrawGeometry(null, Round(0xFFFFFF, 0.22, 0.035), Path(false, 0.55, -1.52, 1.0, -1.54, 1.45, -1.34, 1.66, -0.95));
                         dc.Pop();
                     }
                     dc.Pop();
@@ -229,14 +179,6 @@ namespace MusikiLyrics
                 Lock(dc, Brown, 0x120B08, 0x8A6850, d * 0.06, -1.6, d * 0.9, -1.22, d * 1.5, -0.5, 0.16);
                 Lock(dc, Brown, 0x120B08, 0x8A6850, d * 0.25, -1.63, d * 1.35, -1.12, d * 1.72, 0.05, 0.13);
             }
-        }
-
-        // The lock that always escapes from under the hat.
-        static void Curl(DrawingContext dc)
-        {
-            Geometry g = Path(false, 0.2, -0.5, 0.42, -0.42, 0.44, -0.3, 0.32, -0.26, 0.22, -0.23, 0.2, -0.13, 0.3, -0.12);
-            dc.DrawGeometry(null, Round(0x8D8A99, 0.6, 0.085), g);
-            dc.DrawGeometry(null, Round(0x121117, 1, 0.055), g);
         }
 
         // Thick brows over both eyes, and a moustache that follows the upper lip and runs down past the corners of the mouth.

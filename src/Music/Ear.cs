@@ -161,7 +161,7 @@ namespace MusikiLyrics
             {
                 Marshal.WriteInt32(blob, 0, 1); Marshal.WriteInt32(blob, 4, processId); Marshal.WriteInt32(blob, 8, 0);
                 for (int i = 0; i < 24; i += 8) Marshal.WriteInt64(args, i, 0);
-                Marshal.WriteInt16(args, 0, 65); Marshal.WriteInt32(args, 8, 12); Marshal.WriteIntPtr(args, 16, blob);
+                Marshal.WriteInt16(args, 0, 65); Marshal.WriteInt32(args, 8, 12); Marshal.WriteIntPtr(args, 8 + IntPtr.Size, blob); // the pointer is aligned to its own size
                 var handler = new Handler();
                 Guid iid = typeof(IAudioClient).GUID;
                 IActivateOperation op;

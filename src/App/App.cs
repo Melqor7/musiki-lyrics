@@ -18,7 +18,7 @@ using WF = System.Windows.Forms;
 [assembly: System.Reflection.AssemblyTitle("Musiki-Lyrics")]
 [assembly: System.Reflection.AssemblyProduct("Musiki-Lyrics")]
 [assembly: System.Reflection.AssemblyDescription("Shows the lyrics of the playing song on the desktop")]
-[assembly: System.Reflection.AssemblyVersion("1.1.1.0")]
+[assembly: System.Reflection.AssemblyVersion("1.1.2.0")]
 
 namespace MusikiLyrics
 {
@@ -328,7 +328,6 @@ namespace MusikiLyrics
             if (spoken != lines[1]) { spoken = lines[1]; began = Pace.UtcNow; }
             current = new NowPlaying { Title = "demo", Duration = loop, Playing = true };
             leaving.Clear(); gliders.Clear(); RemoveNote();
-            stage.OpacityMask = null;
             ShowLyrics(LyricsService.Build(true, raw.ToString(), 0));
         }
 
@@ -348,6 +347,7 @@ namespace MusikiLyrics
             Tweens.Step(now);
             UpdateLine(); UpdateFlow(); if (owner == null && current != null && current.Playing) BeatFinder.Listen(current.Key); UpdateNote(); UpdateEcho(); UpdateEffects(); if (owner == null) UpdateBeat();
             Float(now, dt);
+            Settle(dt);
             if (Demoing) demo.Frame();
         }
 
@@ -369,9 +369,44 @@ namespace MusikiLyrics
             gliding.Step(dt);
         }
 
+        int cutLine = -1, cutNext; // the line whose letters are being prepared, the next word to prepare
+
+        // Prepares the letters of the coming line one word per frame, so that building it causes no hitch.
+        void Prepare()
+        {
+            if (lyrics == null || !lyrics.Synced || covered) return;
+            if (wordMode) // the few words about to appear
+            {
+                int from = active < 0 ? 0 : center + 1;
+                if (cutLine != -2 || cutNext < from || cutNext > from + 5) { cutLine = -2; cutNext = from; }
+                if (cutNext > from + 4 || cutNext >= units.Count) return;
+                Ready(cutNext++, 1);
+                return;
+            }
+            int line = active + 1;
+            if (line >= shown.Count) return;
+            if (cutLine != line) { cutLine = line; cutNext = 0; while (cutNext < units.Count && units[cutNext].Line < line) cutNext++; cutFit = -1; return; }
+            if (cutNext >= units.Count || units[cutNext].Line != line) return;
+            if (cutFit < 0) { cutFit = Fit(line); return; }
+            Ready(cutNext++, cutFit);
+        }
+
+        void Ready(int k, double fit)
+        {
+            int set = RimsOf(k);
+            if (set != 0 || Bent(k)) Cut.Ahead(units[k].Text, FontOf(k), textSize * fit * SizeOf(k), (set & ~(1 << Outline.Line)) != 0);
+        }
+        double cutFit;
+
+        void Settle(double dt)
+        {
+            Prepare();
+            if (wordMode) { foreach (UIElement e in stage.Children) { var word = e as WordBox; if (word != null) word.Settle(dt, true); } }
+            else foreach (FrameworkElement e in lineWords.Values) ((WordBox)e).Settle(dt, false);
+        }
+
         void Slide(double dt)
         {
-            if (sideGlide != null && stage.OpacityMask != null) sideGlide.Step(dt);
             foreach (FrameworkElement box in new List<FrameworkElement>(gliders.Keys))
             {
                 Glider g = gliders[box];
@@ -709,7 +744,6 @@ namespace MusikiLyrics
         {
             shown = Units(lyrics);
             leaving.Clear();
-            stage.OpacityMask = null;
             stage.Children.Clear(); DropAwaited(); awaited = -1;
             active = -1;
             UpdateLine();
@@ -811,6 +845,7 @@ namespace MusikiLyrics
                 var below = layers[layers.Count - 2] as BentText; var above = ((Border)layers[layers.Count - 1]).Child as BentText;
                 if (below == null || above == null || below.Sharp >= Dpi * 1.24) continue;
                 below.Sharp = above.Sharp = Dpi * 1.25;
+                ((WordBox)lineWords[k]).Sharpen(Dpi * 1.25);
                 sharpened = DateTime.UtcNow;
                 return;
             }
@@ -1006,7 +1041,7 @@ namespace MusikiLyrics
                 foreach (var pair in boxes)
                 {
                     BentText below = Lower(pair.Value);
-                    if (below == null || !below.Follows || flowTick % 2 != 0 && !below.Is(Outline.Marker)) continue; // the echo opens slowly; the front of the highlighter must keep up
+                    if (below == null || !below.Follows || flowTick % 3 != 0 && !below.Is(Outline.Marker)) continue; // the echo opens slowly; the front of the highlighter must keep up
                     double begin, end = pos;
                     bool closes = !wordMode && below.Is(Outline.Echo) && pair.Key < units.Count; // in line mode the echo of a finished word closes, to avoid clutter
                     if (closes) Span(pair.Key, out begin, out end);
@@ -1036,12 +1071,13 @@ namespace MusikiLyrics
                 if (below == null) continue;
                 double scale = wordMode ? ((ScaleTransform)((TransformGroup)box.RenderTransform).Children[0]).ScaleX : 1;
                 double w = ((RectangleGeometry)box.Tag).Rect.Width, pen = w > 10 && w < 10 + TextWidth(box) ? w : -1;
-                double off;
+                double off = 0;
                 if (kind == Flows.Ripple)
                 {
                     if (!crest.TryGetValue(a.Key, out off)) continue;
                     double away = Math.Abs(off) - TextWidth(box) / 2; // a word far from the crest barely moves: drawing it rarely goes unnoticed
-                    if ((flowTick + a.Key) % (away < textSize * 0.2 ? 1 : 4) == 0) below.Bend(kind, 0, 1, half, 0, below.ActualWidth / 2 + off, damp, w > 0 ? (BentText)((Border)layers[layers.Count - 1]).Child : null);
+                    bool near = away < textSize * 0.2;
+                    if ((flowTick + a.Key) % (near ? 1 : 4) == 0) below.Bend(kind, 0, 1, half, 0, below.ActualWidth / 2 + off, damp, w > 0 ? (BentText)((Border)layers[layers.Count - 1]).Child : null, double.NaN, near);
                     continue;
                 }
                 // The sung letter stands out with the same wave in the other flows too; in the bouncing one the letter already jumps by itself.
@@ -1051,10 +1087,13 @@ namespace MusikiLyrics
                     top = below.ActualWidth / 2 + off;
                     if (Math.Abs(off) - TextWidth(box) / 2 < textSize * 0.2) pen = Math.Max(pen, 1); // draw often while under the crest
                 }
-                // Outlined text is expensive to draw: the sung word is bent on every frame, waiting ones rarely. Rising and falling still happen on every frame.
-                int every = pen > 0 ? 1 : !below.Outlined ? 2 : below.Is(Outline.Neon) || below.Is(Outline.Solid) ? 4 : 3;
-                if ((flowTick + Math.Abs(a.Key - (wordMode ? center : 0))) % every == 0) below.Bend(kind, a.Value, scale, half, pos, pen, damp, w > 0 ? (BentText)((Border)layers[layers.Count - 1]).Child : null, top);
+                // Outlined text is expensive to draw: the sung word is bent on every frame, waiting ones rarely; less often still where the whole word can ride along the path. Rising and falling still happen on every frame.
+                if (!double.IsNaN(top) && Math.Abs(off) - TextWidth(box) / 2 > textSize * 2.4) top = double.NaN; // the crest does not reach this word
+                bool rides = Flows.Rides(kind) && double.IsNaN(top);
+                int every = rides ? Flows.Ride(kind, TextWidth(box) * scale, textSize, pen > 0, below.Is(Outline.Neon) || below.Is(Outline.Hollow)) : pen > 0 ? 1 : !below.Outlined ? 2 : below.Is(Outline.Neon) || below.Is(Outline.Solid) ? 4 : 3;
+                if ((flowTick + Math.Abs(a.Key - (wordMode ? center : 0))) % every == 0) below.Bend(kind, a.Value, scale, half, pos, pen, damp, w > 0 ? (BentText)((Border)layers[layers.Count - 1]).Child : null, top, every == 1);
                 if (bends) Moves.Lift(Body(box), Flows.Y(kind, a.Value, textSize, half, pos) * damp / scale);
+                Moves.Tilt(Body(box), rides ? Flows.Slope(kind, a.Value, textSize, half, pos, damp) - below.Tilt : 0);
             }
         }
 
@@ -1414,7 +1453,6 @@ namespace MusikiLyrics
             HideNote();
             DropCorner();
             DropAwaited();
-            stage.OpacityMask = null;
             bool waited = awaited == line, swings = Swinging(line); // waited: this line was waiting at the corner
             double fit = Fit(line);
             lineWords.Clear();
@@ -1559,7 +1597,7 @@ namespace MusikiLyrics
             double on = Math.Max(0, Math.Min(1, (pos - begin) / 0.18));
             double off = Math.Max(0, Math.Min(1, (pos - end) / 0.6));
             double dim = (double)((FrameworkElement)body.Children[0]).Tag; // black text; unreadable if its light is dimmed
-            double light = on * (1 - dim * off) * (0.9 + 0.1 * Math.Sin((pos - begin) * 7));
+            double light = on * (1 - dim * off) * (0.9 + 0.1 * (1 - off) * Math.Sin((pos - begin) * 7));
             if (Math.Abs(body.Children[0].Opacity - light) > 0.015) body.Children[0].Opacity = light;
         }
 
@@ -1585,7 +1623,7 @@ namespace MusikiLyrics
             if (k >= 0 && Chance.Has(Chance.Color) && tint == Tints.Plain) tint = Tints.Own(Scene.Hue(Roll(Chance.Color, k, Scene.Hues))); // a word with a color of its own keeps it
             above.Foreground = tint.Fill;
             var clip = new RectangleGeometry(new Rect(0, 0, 0, 2000));
-            var grid = new Grid { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Tag = clip };
+            var grid = new WordBox(Dpi * sharpUpTo) { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Tag = clip };
             // Outlined text is drawn from the letter shapes too. If the word has its own color, neon and echo take it.
             bool shaped = bent || set != 0;
             var rims = new Brush[Outline.Count];
@@ -1608,6 +1646,15 @@ namespace MusikiLyrics
             if (!has(Outline.Marker) && one != null) sung = Solid(Effects.Mix(one.Color.R << 16 | one.Color.G << 8 | one.Color.B, 0xFFFFFF, 0.6));
             var lit = (Brush[])rims.Clone(); // on the sung copy the edge of a hollow letter is lighter than its fill and fully covers the edge below
             if (own < 0) lit[Outline.Hollow] = has(Outline.Marker) ? sung : Solid(Effects.Mix(word, Scene.Rest, 0.5));
+            // A single color can carry the soft front edge itself; a mask would need an extra layer on every frame.
+            var flat = sung as SolidColorBrush;
+            LinearGradientBrush front = null;
+            if (flat != null && !has(Outline.Neon) && !has(Outline.Hollow)) // with an edge line of its own, line and fill would show through each other
+            {
+                Color c = flat.Color;
+                sung = front = new LinearGradientBrush(c, Color.FromArgb(0, c.R, c.G, c.B), 0) { MappingMode = BrushMappingMode.Absolute };
+                if (!shaped) above.Foreground = front;
+            }
             FrameworkElement top = shaped ? new BentText(text, font, size, sung, false, Dpi * sharpUpTo, set, lit, true, thick) : Cached(above, sharpUpTo);
             above.Effect = null; // the shadow belongs to the lower one
             var body = new Grid { RenderTransform = Moves.Rest(), RenderTransformOrigin = new Point(0.5, 0.5) };
@@ -1617,7 +1664,7 @@ namespace MusikiLyrics
             body.Children.Add(over);
             grid.Children.Add(body);
             grid.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-            SoftEdge(over, clip, grid.DesiredSize.Width, size * 0.2);
+            SoftEdge(grid, over, clip, grid.DesiredSize.Width, size * 0.2, front, shaped ? 0 : top.Margin.Left);
             if (k >= 0 && Uneven) // letters of different fonts and sizes stand on the same line; 10: the shadow margin taken off in Compose
             {
                 below.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
@@ -1644,18 +1691,33 @@ namespace MusikiLyrics
         }
 
         // The front edge of the coloring is soft, not cut with a knife. It lands exactly at the start and end of the word.
-        static void SoftEdge(Border over, RectangleGeometry clip, double total, double soft)
+        static void SoftEdge(WordBox word, Border over, RectangleGeometry clip, double total, double soft, LinearGradientBrush front, double left)
         {
             var edge = new LinearGradientBrush(Colors.Black, Color.FromArgb(0, 0, 0, 0), 0) { MappingMode = BrushMappingMode.Absolute };
+            CacheMode kept = over.Child.CacheMode;
             clip.Changed += delegate
             {
                 double w = clip.Rect.Width;
                 Visibility seen = w > 0 ? Visibility.Visible : Visibility.Hidden;
                 if (over.Visibility != seen) over.Visibility = seen;
+                word.Running = w > 0 && w < total;
+                if (front != null) // an image that changes on every frame would only be extra work
+                {
+                    var bent = over.Child as BentText;
+                    if (bent != null) bent.Loosen(word.Running);
+                    else if (word.Running) over.Child.CacheMode = null;
+                    else if (over.Child.CacheMode == null) over.Child.CacheMode = kept;
+                }
                 if (w <= 0) return;
+                if (front != null)
+                {
+                    double x = w >= total ? total * 2 : w + soft * (2 * Math.Max(0, Math.Min(1, (w - 10) / Math.Max(1, total - 20))) - 1);
+                    front.StartPoint = new Point(x - soft - left, 0); front.EndPoint = new Point(x + soft - left, 0);
+                    return;
+                }
                 if (w >= total) { if (over.OpacityMask != null) over.OpacityMask = null; return; }
-                double front = w + soft * (2 * Math.Max(0, Math.Min(1, (w - 10) / Math.Max(1, total - 20))) - 1);
-                edge.StartPoint = new Point(front - soft, 0); edge.EndPoint = new Point(front + soft, 0);
+                double at = w + soft * (2 * Math.Max(0, Math.Min(1, (w - 10) / Math.Max(1, total - 20))) - 1);
+                edge.StartPoint = new Point(at - soft, 0); edge.EndPoint = new Point(at + soft, 0);
                 if (over.OpacityMask == null) over.OpacityMask = edge;
             };
         }
@@ -1669,28 +1731,6 @@ namespace MusikiLyrics
             double begin, end;
             Span(k, out begin, out end);
             return end - begin >= 0.9 && (k + 1 < units.Count && units[k + 1].Line == units[k].Line || units[k].End > 0);
-        }
-
-        // Side words fade with distance from the center: the two inner stops are at the ends of the center word, the two outer ones at the ends of its neighbors.
-        LinearGradientBrush sideFade;
-        Glider sideGlide;
-
-        void FadeSides(double leftOut, double leftIn, double rightIn, double rightOut, int ms)
-        {
-            double w = Math.Max(1, viewport.ActualWidth);
-            double[] at = { leftOut / w, leftIn / w, rightIn / w, rightOut / w };
-            if (sideFade == null || stage.OpacityMask == null)
-            {
-                sideFade = new LinearGradientBrush { MappingMode = BrushMappingMode.Absolute };
-                Color faint = Color.FromArgb(30, 0, 0, 0);
-                for (int k = 0; k < 4; k++) sideFade.GradientStops.Add(new GradientStop(k == 0 || k == 3 ? faint : Colors.Black, at[k]));
-                stage.OpacityMask = sideFade;
-                GradientStopCollection stops = sideFade.GradientStops;
-                sideGlide = new Glider(at, v => { for (int k = 0; k < 4; k++) if (Math.Abs(stops[k].Offset - v[k]) > 0.0002) stops[k].Offset = v[k]; });
-            }
-            sideFade.StartPoint = new Point(0, 0);
-            sideFade.EndPoint = new Point(w, 0);
-            for (int k = 0; k < 4; k++) sideGlide.To(k, at[k], ms);
         }
 
         static double TextWidth(FrameworkElement box) { return box.DesiredSize.Width - box.Margin.Left - box.Margin.Right - 20; } // excluding room for the shadow
@@ -1791,10 +1831,8 @@ namespace MusikiLyrics
             double shift = left < 0 && right > 0 ? Math.Min(-left, right) : right < 0 && left > 0 ? -Math.Min(-right, left) : 0;
             foreach (int k in new List<int>(x.Keys)) x[k] += shift; // if one side does not fit, use the free space on the other
 
-            double reach = textSize * 2; // keep the transition soft on a side without a neighbor too
-            double inLeft = half + x[i] - WidthOf(i) / 2, inRight = half + x[i] + WidthOf(i) / 2;
-            FadeSides(first < i ? half + x[first] - WidthOf(first) / 2 : inLeft - reach, inLeft, inRight,
-                last > i ? half + x[last] + WidthOf(last) / 2 : inRight + reach, ms);
+            // Side words fade with distance from the center.
+            foreach (var pair in strip) ((WordBox)pair.Value).Fade(Math.Sign(pair.Key - i), fresh.Contains(pair.Key) ? 0 : pair.Key == i ? Math.Min(ms, 140) : ms);
 
             // How far does the strip slide in this step? Words coming in and going out slide by the same amount.
             double travel = textSize, push = 0;
@@ -1862,7 +1900,7 @@ namespace MusikiLyrics
             int first = i, last = i;
             while (first > i - 2 && Sung(first - 1) && Room(first - 1) < Far) first--;
             while (last < i + 2 && Sung(last + 1) && Room(last) < Far) last++;
-            stage.OpacityMask = null;
+            foreach (FrameworkElement old in strip.Values) ((WordBox)old).Fade(0, ms);
             if (strip.Count == 0) DropCorner();
             if (camera == null)
             {
@@ -1977,7 +2015,7 @@ namespace MusikiLyrics
             int kind = FlowNow, first = i, last = i;
             while (first > i - (kind == Flows.Drum ? 2 : 1) && Sung(first - 1) && Room(first - 1) < Far) first--;
             while (last < i + 2 && Sung(last + 1) && Room(last) < Far) last++;
-            stage.OpacityMask = null;
+            foreach (FrameworkElement old in strip.Values) ((WordBox)old).Fade(0, ms);
             bool busy = lively && i < kinds.Length && kinds[i].Length > 0; // keep the word above from getting in the way during an effect
             double y, wide, high, seen;
             for (int k = first; k <= last; k++)
@@ -2337,7 +2375,7 @@ namespace MusikiLyrics
         const int OwnerIndex = -8;
         static readonly IntPtr Bottom = new IntPtr(1);
 
-        [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")] static extern IntPtr SetWindowLongPtr(IntPtr h, int i, IntPtr v);
+        [DllImport("user32.dll", EntryPoint = "SetWindowLongW")] static extern IntPtr SetWindowLongPtr(IntPtr h, int i, IntPtr v);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindow(string cls, string name);
         [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int ht, uint flags);
 

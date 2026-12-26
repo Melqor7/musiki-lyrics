@@ -94,6 +94,23 @@ namespace MusikiLyrics
             return hz < 30 ? 1 : (hz + Limit - 1) / Limit;
         }
 
+        // If drawing nearly fills a processor core, frames would be skipped unevenly: an even but lower rate looks smoother and leaves room for others.
+        static int strain, busy; // how many refreshes more to wait between frames; for how many checks in a row the core has been full
+        static double usedAt, used;
+        static void Weigh(double now)
+        {
+            using (var me = System.Diagnostics.Process.GetCurrentProcess())
+            {
+                double all = me.TotalProcessorTime.TotalSeconds, load = (all - used) / Math.Max(0.1, now - usedAt);
+                bool known = now - usedAt < 3; // not after a pause
+                used = all; usedAt = now;
+                if (!known) return;
+                busy = load > 0.98 ? busy + 1 : 0;
+                if (busy >= 2 && strain < 2) { strain++; busy = 0; }
+                else if (load < 0.5 && strain > 0) strain--;
+            }
+        }
+
         public static void Start(Dispatcher dispatcher, Action draw)
         {
             ui = dispatcher; frame = draw;
@@ -124,7 +141,8 @@ namespace MusikiLyrics
                 if (DwmFlush() != 0 || watch.Elapsed.TotalSeconds - before < 0.0005) Thread.Sleep(4); // returns without waiting while the display is off
                 double now = watch.Elapsed.TotalSeconds;
                 if (now - looked > 5 || limit != Limit) { looked = now; limit = Limit; every = Every(); } // the refresh rate can change on battery
-                if (++n % every != 0 || Interlocked.Exchange(ref waiting, 1) == 1) continue; // do not pile up if the previous frame has not finished
+                if (now - usedAt > 1.5) Weigh(now);
+                if (++n % (every + strain) != 0 || Interlocked.Exchange(ref waiting, 1) == 1) continue; // do not pile up if the previous frame has not finished
                 tick = now;
                 ui.BeginInvoke(DispatcherPriority.Render, draw);
             }
@@ -242,7 +260,7 @@ namespace MusikiLyrics
         public static TransformGroup Rest()
         {
             return new TransformGroup { Children = { new ScaleTransform(1, 1), new ScaleTransform(1, 1), new SkewTransform(), new RotateTransform(), new TranslateTransform(),
-                new ScaleTransform(1, 1), new RotateTransform(), new TranslateTransform(), new TranslateTransform() } }; // the last four: three for word effects, one to make room for a growing neighbor
+                new ScaleTransform(1, 1), new RotateTransform(), new TranslateTransform(), new TranslateTransform(), new RotateTransform() } }; // the last five: three for word effects, one to make room for a growing neighbor, one to follow the slope of the flow path
         }
 
         static void Kick(Animatable target, DependencyProperty property, double rest, double peak, int ms) { Tweens.Kick(target, property, rest, peak, ms); }
@@ -297,6 +315,14 @@ namespace MusikiLyrics
         {
             var aside = (TranslateTransform)body.Children[8];
             if (Math.Abs(aside.Y - y) > 0.01) aside.Y = y;
+        }
+
+        // Slope of the flow path since the letters were last bent, in degrees.
+        public static void Tilt(TransformGroup body, double angle)
+        {
+            var turn = (RotateTransform)body.Children[9]; var aside = (TranslateTransform)body.Children[8];
+            if (Math.Abs(turn.Angle - angle) < 0.02 && (angle != 0 || turn.Angle == 0)) return;
+            turn.CenterX = aside.X; turn.CenterY = aside.Y; turn.Angle = angle;
         }
 
         public static double Lifted(TransformGroup body) { return ((TranslateTransform)body.Children[8]).Y; }
