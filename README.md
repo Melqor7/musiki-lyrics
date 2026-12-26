@@ -1,0 +1,73 @@
+# Musiki-Lyrics (ᴗ_ᴗ。)
+
+Shows the lyrics of the song you are listening to on your Windows desktop, on top of the wallpaper and below your windows.
+Words are colored as they are sung, and many of them come with a small animation of their own.
+
+![Some of the word effects](docs/effects.png)
+
+## Features
+
+- **Word by word or line by line**, colored in time with the singing
+- **Over 90 word effects**, recognized in many languages: fire, rain, love, moon, letter... Naming a city such as Paris or Istanbul raises its landmark behind the word
+- **Lyric motions** such as wave, arc, drum, depth and corner turn, and **outlines** such as neon, echo and highlighter that can be combined
+- **Colors that adapt to the wallpaper**, or your own, with an eyedropper for picking one from the screen
+- **Over 100 fonts** covering many scripts; Chinese and Japanese lines are divided into words too
+- **Musiki** `(ᴗ_ᴗ。)`, a little character that nods to the beat in instrumental parts and watches your mouse while the music is stopped; click it to annoy it, circle the mouse quickly to make it dizzy, double-click it to quit
+- **A small lyrics window** at the bottom right when another window covers the desktop (optional)
+- Interface in **45 languages**
+
+## Supported players
+
+Any player that reports its song to Windows: Spotify, Apple Music, iTunes, TIDAL, Deezer, Amazon Music, YouTube Music,
+SoundCloud, VLC, foobar2000, MusicBee, AIMP, Winamp and others. In a browser, only pages that also report an album name
+are accepted, so ordinary videos are ignored. Development and testing were done mostly with Spotify.
+
+## Build and run
+
+You need 64-bit Windows 10 or 11. There is nothing to install: the script uses the C# compiler that comes with Windows.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File build.ps1
+.\Musiki-Lyrics.exe
+```
+
+Keep the `fonts` folder next to `Musiki-Lyrics.exe`. `pack.ps1` builds the program and puts everything needed to run it into one zip file. Settings open from the tray icon or by starting the program again.
+If the lyrics are early or late, press **Ctrl+Alt+Down** the moment a line starts to align them.
+
+## Privacy
+
+- To find lyrics, the title, artist, album and duration of the song are sent to [lrc.red](https://lrc.red) and [LRCLIB](https://lrclib.net). Nothing else is sent.
+- To find the beat, the program listens to the audio Spotify plays. It is reduced to a few numbers on the spot and never saved or sent.
+- To match its colors, it reads the wallpaper; the eyedropper takes one picture of the screen. Neither is saved.
+- Settings and cached lyrics are in `%LOCALAPPDATA%\Musiki-Lyrics`.
+
+## Contributing
+
+The code is plain C# 5 and WPF, because that is what the built-in compiler supports: no `$""` strings and no `?.`.
+
+| File | What is in it |
+| --- | --- |
+| `App.cs` | The lyrics window, the frame loop, the tray icon |
+| `Effects.cs`, `Cities.cs` | Word effects and the dictionary of words that trigger them |
+| `Flow.cs`, `Moves.cs` | Lyric motions, outlines, springs, the frame clock |
+| `Lyrics.cs`, `Red.cs` | Finding, matching and timing lyrics |
+| `Media.cs`, `Clock.cs` | The playing song and its position |
+| `Nod.cs`, `Ear.cs` | The character and beat detection |
+| `Colors.cs`, `Scene.cs` | Color words, language detection, wallpaper colors |
+| `Settings.xaml`, `Settings.cs`, `Pick.cs`, `Ask.cs` | The settings screen, the eyedropper and the quit question |
+| `Lang.cs`, `Faces.cs` | Interface translations and fonts |
+| `Mini.cs`, `OpenWindows.cs` | The small window and detection of covering windows |
+
+**Adding a word to an effect:** the rows at the top of `Effects.cs` look like `"en/fire/fire flames? burn"`: language, effect,
+words. `~` adds Turkish suffixes, and a word starting with `!` counts only if the song is in that language.
+
+**Adding interface text:** the key is the Turkish text itself. Add it to the first row of `Lang.cs` and its translation to the
+same place in every other row.
+
+## Credits
+
+Lyrics come from [lrc.red](https://lrc.red) and [LRCLIB](https://lrclib.net). See [THIRD-PARTY.md](THIRD-PARTY.md). Several ideas come from [digit](https://github.com/altugcetin/digit).
+
+## License
+
+[MIT](LICENSE). The fonts in `fonts` keep their own licenses, which are in the same folder, and lyrics belong to their owners.

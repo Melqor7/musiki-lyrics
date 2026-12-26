@@ -1,0 +1,6 @@
+*.exe
+*.pdb
+Thumbs.db
+desktop.ini
+.vs/
+dist/
